@@ -966,7 +966,12 @@ function App() {
                           className="ficha-correccion"
                           title={`Se escribió ${tiradasTachadas[car]}, pero la clase limita ${car} a ${tiradas[car]}.`}
                         >
-                          <span className="ficha-correccion-original" aria-hidden="true">
+                          <span
+                            className={`ficha-correccion-original${
+                              tiradasTachadas[car].length > 2 ? " largo" : ""
+                            }`}
+                            aria-hidden="true"
+                          >
                             {tiradasTachadas[car]}
                           </span>
                         </span>

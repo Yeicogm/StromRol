@@ -22,6 +22,10 @@
   --sr-grafito-claro: #8a8a82;
   --sr-rojo: #c0453b;
 
+  /* El corrector: blanco frío, un punto más claro que el papel, para que
+     el parche se lea como una capa de corrector y no como un hueco. */
+  --sr-corrector: #fdfcf7;
+
   /* Tintes semánticos del desglose de dados (por origen) */
   --dado-raza: #1b2b4a;
   --dado-clase: #4f6b3a;
@@ -674,9 +678,8 @@ input[type="number"]::-webkit-inner-spin-button {
 
 /* La casilla de tirada y su corrección se componen en la misma caja: el
    original y el valor corregido se escriben uno sobre otro, no uno al lado
-   del otro. La caja de la corrección replica el recuadro del input (sus
-   mismos márgenes de texto), así que ambos números comparten el mismo
-   centro y el corregido cae justo encima del tachado. */
+   del otro. La caja de la corrección es exactamente la del input, así que
+   el tachón y el valor corregido comparten el mismo eje. */
 .ficha-tirada-zona {
   position: relative;
   display: inline-block;
@@ -689,62 +692,71 @@ input[type="number"]::-webkit-inner-spin-button {
   display: block;
 }
 
-/* La corrección se superpone a la casilla: por debajo, la tinta original
-   con su tachón; por encima, el papel del corrector. */
+/* La corrección se superpone a la casilla de tirada: por debajo, la tinta
+   original con su tachón; por encima, el parche de corrector. */
 .ficha-correccion {
   position: absolute;
   inset: 0;
   z-index: 1;
   box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 6px;
   pointer-events: none;
 }
 
-/* El original: la tinta del jugador, desplazada a la izquierda para que el
-   número corregido se escriba encima de su último dígito, que es el que
-   el corrector borra. */
-.ficha-correccion-original {
-  display: inline-block;
-  transform: translateX(-10px);
-  font-family: "Kalam", "Karla", cursive;
-  font-size: 1.15rem;
-  line-height: 1.35;
-  color: var(--sr-tinta);
-  white-space: nowrap;
-}
-
-/* El tachón: el bolígrafo rojo cruza el número original entero. */
-.ficha-correccion-original::after {
+/* El corrector: el parche de goma que borra la cola del número
+   original, justo donde se va a escribir la cifra corregida. No es
+   opaco del todo: la tinta se adivina bajo el borrón, que es lo que
+   deja entender qué se había escrito antes. */
+.ficha-correccion::before {
   content: "";
   position: absolute;
   z-index: 2;
-  left: -3px;
-  right: -3px;
-  top: 34%;
+  left: 11px;
+  right: 30px;
+  top: 12%;
+  bottom: 12%;
+  background: rgba(253, 252, 247, 0.6);
+  border-radius: 3px 5px 2px 4px;
+  box-shadow:
+    0 0 2px 1px rgba(253, 252, 247, 0.6),
+    0 0 6px 3px rgba(253, 252, 247, 0.42);
+}
+
+/* El tachón: el bolígrafo rojo cruza el número original entero y sigue
+   por debajo de la cifra corregida, que se escribe encima al final. */
+.ficha-correccion::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  left: 1px;
+  right: 38px;
+  top: 42%;
   height: 2px;
   background: var(--sr-rojo);
   transform-origin: left center;
   animation: sr-tachado 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* El corrector: el parche de corrector que borra la tinta donde se va a
-   reescribir. Cubre la parte derecha del número original y deja la
-   izquierda a la vista, para que se entienda qué se escribió antes. Va
-   por encima del tachón: el tramo de tachón que queda bajo el corrector
-   se apaga, como una corrección real. */
-.ficha-correccion-original::before {
-  content: "";
+/* El original: la tinta del jugador. Se ancla a la izquierda de la
+   casilla, de modo que la cifra corregida, escrita a la derecha, caiga
+   encima de su último dígito. */
+.ficha-correccion-original {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
-  left: 44%;
-  right: -3px;
-  z-index: 3;
-  background: rgba(251, 250, 246, 0.86);
-  border-radius: 3px 5px 2px 4px;
+  z-index: 1;
+  top: 50%;
+  left: 2px;
+  transform: translateY(-50%);
+  display: inline-block;
+  font-family: "Kalam", "Karla", cursive;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  color: var(--sr-tinta);
+  white-space: nowrap;
+}
+
+/* Tres dígitos ya no caben sobre la casilla: el original se aprieta un
+   punto para que el tachón y el valor corregido sigan encajando. */
+.ficha-correccion-original.largo {
+  font-size: 1rem;
 }
 
 @keyframes sr-tachado {
@@ -756,9 +768,10 @@ input[type="number"]::-webkit-inner-spin-button {
   }
 }
 
-/* El input corregido: su número se escribe en rojo y encima del tachón.
-   El papel se vuelve transparente para que se vea la tinta tachada
-   debajo, con un halo del color del papel que despega la tinta nueva. */
+/* El input corregido: su número se escribe en rojo, a la derecha de la
+   casilla, encima de la cola del número tachado. El papel se vuelve
+   transparente para que se vea el tachón y el corrector debajo, con un
+   halo del color del corrector que despega la tinta nueva. */
 .ficha-resultado-input.es-corregida {
   position: relative;
   z-index: 2;
@@ -766,10 +779,12 @@ input[type="number"]::-webkit-inner-spin-button {
   font-weight: 700;
   background: transparent;
   border-bottom-color: var(--sr-rojo);
+  text-align: right;
+  padding-right: 32px;
   text-shadow:
-    0 0 2px var(--sr-ficha),
-    0 0 2px var(--sr-ficha),
-    0 0 4px var(--sr-ficha);
+    0 0 2px var(--sr-corrector),
+    0 0 2px var(--sr-corrector),
+    0 0 4px var(--sr-corrector);
 }
 
 /* Colores por origen del desglose */

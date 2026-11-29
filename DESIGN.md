@@ -177,12 +177,13 @@ Print has almost no depth. The only lift is the sheet leaving the table.
 
 ## Shapes
 
-**The Paper Rule.** Radii are small and never fully round on form elements.
+**The Paper Rule.** Radii are small and never fully round on form elements. Two families, never mixed:
 
-- `0px` — printed rules, underlines on the roll inputs, the tab underline. A line is a line.
-- `4–6px` — answer boxes, dice buttons, chips.
-- `8–14px` — cards, the sheet, the table wrapper.
-- `50%` — only the round stamp used for the podium position on the Éxitos tab, which is deliberately a rubber stamp and not a form element.
+- **Mobiliario de formulario** (`2px`) — MUI inputs, selects, buttons, chips. Flat paper furniture: `2px` on form controls, `6px` on dice buttons.
+- **Superficies de papel** (`12–14px`) — cards (`12px`), the sheet, the table wrapper (`14px`). These are sheets of paper, not widgets.
+
+**`0px`** — printed rules, underlines on the roll inputs, the tab underline. A line is a line.
+**`50%`** — only the round stamp used for the podium position on the Éxitos tab, which is deliberately a rubber stamp and not a form element.
 
 **The Border Rule.** Borders are ink at low alpha (`rgba(27,43,74,.18)` standard, `.42` for the strong rule under a roll input) — printed rules, not plastic outlines. Focus and the active tab use full `tinta`.
 
@@ -210,7 +211,14 @@ The rules the player needs, printed under the box they apply to: `grafito-claro`
 
 ### The correction (`.ficha-correccion`)
 
-The signature component. The original the player wrote is shown in `rojo` in Kalam with a `2px` red strike-through that animates in from the left (`sr-tachado`), followed by the corrected value in the roll input, also in `rojo` — same pen, corrected on the spot. A `title` and an extended `aria-label` carry the explanation for assistive tech.
+The signature component — a strike-through corrected by hand, in four layers inside the roll box (62 px wide):
+
+1. **The original** (`.ficha-correccion-original`) — the player's own ink (`--sr-tinta`), Kalam, anchored `left: 2px` so it starts where the pen started.
+2. **The strike** (`.ficha-correccion::after`) — a `2px` `--sr-rojo` rule at `top: 42%`, drawn from the left (`sr-tachado`). It crosses the original and stops short of the corrected figure.
+3. **The corrector** (`.ficha-correccion::before`) — the white-out patch (`rgba(253,252,247,.6)`) over the tail of the original, where the new figure will be written. Deliberately translucent: the old ink still shows through, which is what tells you what was there before.
+4. **The corrected value** — painted by the roll input itself (`.ficha-resultado-input.es-corregida`) in `--sr-rojo`, bold, right-aligned with a `32px` right padding so it lands on top of the original's tail. Its cream halo (`text-shadow` in `--sr-corrector`) lifts it off the strike, so the correction reads as *written over*, not printed beside.
+
+Three-digit originals get `.largo` (`1rem` instead of `1.05rem`) so the strike and the corrected figure still fit the box. A `title` and an extended `aria-label` carry the explanation for assistive tech.
 
 ### Tabs and navigation
 

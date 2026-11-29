@@ -106,9 +106,9 @@
       "name": "Corrected Roll Input",
       "kind": "input",
       "refersTo": "tirada-corregida",
-      "description": "The same box after a class limit clipped the value, written in the correction pen.",
+      "description": "The same box after a class limit clipped the value, corrected by hand: the player's ink struck through in red, white-out patch over the tail, and the corrected figure written on top in the same pen.",
       "html": "<div class=\"ds-correction\"><span class=\"ds-correction-original\">23</span><input class=\"ds-roll-input ds-roll-input--corrected\" type=\"text\" value=\"18\" aria-label=\"Tirada para Fuerza, corregida: se escribió 23, la clase la limita a 18\"></div>",
-      "css": ".ds-correction { display: inline-flex; align-items: center; gap: 8px; } .ds-correction-original { position: relative; font-family: Kalam, cursive; font-size: 1.15rem; color: #c0453b; } .ds-correction-original::after { content: \"\"; position: absolute; left: -4%; right: -4%; top: 52%; height: 2px; background: #c0453b; transform-origin: left center; animation: ds-strike 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; } @keyframes ds-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } } .ds-roll-input--corrected { color: #c0453b; border-bottom-color: #c0453b; }"
+      "css": ".ds-correction { position: absolute; inset: 0; z-index: 1; pointer-events: none; } .ds-correction::before { content: \"\"; position: absolute; z-index: 2; left: 11px; right: 30px; top: 12%; bottom: 12%; background: rgba(253, 252, 247, 0.6); border-radius: 3px 5px 2px 4px; box-shadow: 0 0 2px 1px rgba(253, 252, 247, 0.6), 0 0 6px 3px rgba(253, 252, 247, 0.42); } .ds-correction::after { content: \"\"; position: absolute; z-index: 3; left: 1px; right: 38px; top: 42%; height: 2px; background: #c0453b; transform-origin: left center; animation: ds-strike 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; } .ds-correction-original { position: absolute; z-index: 1; top: 50%; left: 2px; transform: translateY(-50%); font-family: Kalam, cursive; font-size: 1.05rem; line-height: 1.35; color: #1b2b4a; white-space: nowrap; } .ds-correction-original.largo { font-size: 1rem; } .ds-roll-input--corrected { color: #c0453b; font-weight: 700; text-align: right; padding-right: 32px; border-bottom-color: #c0453b; text-shadow: 0 0 3px #fdfcf7, 0 0 6px #fdfcf7; } @keyframes ds-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }"
     },
     {
       "name": "Die Button",
@@ -170,13 +170,14 @@
     ],
     "rules": [
       { "name": "The One Accent Rule", "body": "`rojo` is not a palette colour, it is a pen. It marks exactly one event: a value the player wrote that the class limit overrode. It never decorates a heading, a tab, a badge, a hover, or a focus ring.", "section": "colors" },
+      { "name": "The Corrector Rule", "body": "A correction reads as four layers in one 62px box: the player's ink (`--sr-tinta`) struck through in `rojo`, a translucent white-out patch (`--sr-corrector`, 60% opacity) over the tail of the original so the old ink still shows through, and the corrected figure written on top in `rojo` with a cream halo. The correction must read as *written over*, never as printed beside.", "section": "components" },
       { "name": "The Graphite Rule", "body": "Anything the system says is graphite or ink; anything the player wrote is ink. The printed rules under each box are `grafito-claro` at small size — reference material, not content.", "section": "colors" },
       { "name": "The Dice Origin Rule", "body": "The four semantic dice tints are the only multi-colour system. They are desaturated earth tones chosen to read as four inks in a printed legend, not as four status colours.", "section": "colors" },
       { "name": "The Tracking Rule", "body": "Uppercase printed text is tracked `0.06em`–`0.16em` and never below `0.78rem`. It is set like a form field caption, not like a headline.", "section": "typography" },
       { "name": "The Hand Rule", "body": "Kalam never appears in a heading, a label, or a button. If a number is the player's, it is Kalam; if a word is the printer's, it is Karla.", "section": "typography" },
       { "name": "The Sheet Rule", "body": "The sheet is the page. It never scrolls horizontally, and no child may exceed the viewport width. Wide printed tables scroll inside their own wrapper, never the page.", "section": "layout" },
       { "name": "The Flat Rule", "body": "Nothing gets a hard offset shadow or a zero-blur glow. Buttons and chips get no shadow at all. Depth comes from the paper tone difference between `mesa`, `papel`, `ficha` and `ficha-2`, plus a 1 px ink border.", "section": "elevation" },
-      { "name": "The Paper Rule", "body": "Radii are small and never fully round on form elements. Only the round stamp on the Éxitos podium is circular, and it is deliberately a rubber stamp rather than a form element.", "section": "shapes" },
+      { "name": "The Paper Rule", "body": "Two radius families, never mixed. Form furniture (inputs, selects, buttons, chips) is `2px` — flat paper. Paper surfaces (cards `12px`, sheet and table wrapper `14px`) keep the softer radius. Only the round stamp on the Éxitos podium is circular, and it is deliberately a rubber stamp rather than a form element.", "section": "shapes" },
       { "name": "The Border Rule", "body": "Borders are ink at low alpha — printed rules, not plastic outlines. Focus and the active tab use full `tinta`.", "section": "shapes" }
     ],
     "dos": [
