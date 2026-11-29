@@ -42,18 +42,19 @@ import type { Raza } from "./interfaces/RazasInterface";
 import type { Clase } from "./interfaces/ClasesInterface";
 import type { Caracteristicas, NombreCaracteristica } from "./interfaces/Caracteristicas";
 
+/** Razas que no eligen clase ni origen. */
+const RAZAS_SIN_CLASE = ["SELOROK", "DEMONIOS", "DEMONIO", "SELEROK"];
+
+/** Clases con bonus de Fuerza AA (debe mantenerse sincronizado con el cálculo). */
+const CLASES_BONUS_AA = ["ARQUERO", "CASACA AZUL", "ILMIONARIO", "GUARDABOSQUES"];
+
+const esRazaSinClase = (raza: Raza | null): boolean =>
+  Boolean(raza && RAZAS_SIN_CLASE.includes(raza.nombre.toUpperCase()));
+
 function App() {
   // Estado para los valores de los inputs numéricos de los combos
-  const [inputRaza, setInputRaza] = useState<string>("");
-  const [inputClase, setInputClase] = useState<string>("");
   const [inputNacionalidad, setInputNacionalidad] = useState<string>("");
   const [inputOrigen, setInputOrigen] = useState<string>("");
-  // Estado para mostrar/ocultar el logo
-  const [mostrarLogo, setMostrarLogo] = useState<boolean>(true);
-  // Función para ocultar el logo al interactuar con cualquier combobox
-  const handleComboChange = () => {
-    if (mostrarLogo) setMostrarLogo(false);
-  };
   type FichaTab = "generador" | "bonificaciones" | "detalles" | "strom";
   const [activeTab, setActiveTab] = useState<FichaTab>("generador");
   const fichaTabs: Array<{ key: FichaTab; label: string; icon: ReactNode }> = [
@@ -125,10 +126,23 @@ function App() {
   >({});
   // Estado para los resultados de las tiradas
   const [tiradas, setTiradas] = useState<Record<string, string>>({});
+  // Valores originales que quedaron tachados por el límite MAX de la clase.
+  // Se guardan solo para poder mostrarlos tachados en rojo: el valor que
+  // cuenta (y se usa al calcular) sigue siendo el corregido.
+  const [tiradasTachadas, setTiradasTachadas] = useState<Record<string, string>>({});
+  // Contador por característica: reinicia la animación de "tinta" al tirar.
+  const [tiradasPulso, setTiradasPulso] = useState<Record<string, number>>({});
   // Estado para el checkbox "Dados min. 2"
   const [dadosMin2, setDadosMin2] = useState<boolean>(true);
   // Estado para las limitaciones de la clase actual
   const [limitaciones, setLimitaciones] = useState<LimitacionCaracteristica[]>([]);
+
+  // Limpia las tiradas y las marcas de corrección (la ficha empieza de nuevo).
+  const limpiarTiradas = () => {
+    setTiradas({});
+    setTiradasTachadas({});
+    setTiradasPulso({});
+  };
 
   // Función para manejar cambios en inputs con validación de límites
   const manejarCambioCaracteristica = (caracteristica: string, valor: string) => {
@@ -147,11 +161,20 @@ function App() {
           ...prev,
           [caracteristica]: validacion.valorCorregido!.toString(),
         }));
+        // Dejar constancia del valor tachado para mostrarlo en la ficha.
+        setTiradasTachadas((prev) => ({ ...prev, [caracteristica]: valor }));
         return;
       }
     }
     // Si no hay problemas, aplicar el valor normalmente
     setTiradas((prev) => ({ ...prev, [caracteristica]: valor }));
+    // Un valor válido borra la corrección anterior.
+    setTiradasTachadas((prev) => {
+      if (!(caracteristica in prev)) return prev;
+      const siguiente = { ...prev };
+      delete siguiente[caracteristica];
+      return siguiente;
+    });
   };
 
   // Función para tirar dados aleatorios según el formato (ej: "2D6+3")
@@ -184,6 +207,27 @@ function App() {
   const puedeTirarCaracteristica = (caracteristica: string): boolean =>
     Boolean(nacionalidadSeleccionada && desgloseDadosEstructurado[caracteristica]?.total?.trim());
 
+  /**
+   * Aplica el límite MAX de la clase a un valor tirado.
+   * Devuelve el valor final y, si hubo recorte, el valor original para
+   * poder tacharlo en rojo en la ficha.
+   */
+  const aplicarLimiteClase = (
+    caracteristica: string,
+    valor: number,
+  ): { valor: number; tachado?: string } => {
+    if (limitaciones.length === 0) return { valor };
+    const validacion = validarLimitesCaracteristica(
+      caracteristica as NombreCaracteristica,
+      valor,
+      limitaciones,
+    );
+    if (!validacion.valido && validacion.valorCorregido !== undefined) {
+      return { valor: validacion.valorCorregido, tachado: String(valor) };
+    }
+    return { valor };
+  };
+
   // Genera tiradas aleatorias para cada característica (pide confirmación
   // si ya hay valores manuales, antes era window.confirm nativo)
   const generarTiradasAleatorias = () => {
@@ -203,6 +247,7 @@ function App() {
   const ejecutarGenerarTiradas = () => {
     if (!resultado) return;
     const nuevasTiradas: Record<string, string> = {};
+    const nuevasTachadas: Record<string, string> = {};
     Object.entries(resultado).forEach(([car, dado]) => {
       if (!puedeTirarCaracteristica(car)) {
         return;
@@ -221,18 +266,22 @@ function App() {
       }
 
       if (formulaToUse) {
-        let valor = tirarDado(formulaToUse);
+        const valorTirado = tirarDado(formulaToUse);
         // Validar límites si existen
-        if (limitaciones.length > 0) {
-          const validacion = validarLimitesCaracteristica(car as NombreCaracteristica, valor, limitaciones);
-          if (!validacion.valido && validacion.valorCorregido !== undefined) {
-            valor = validacion.valorCorregido;
-          }
-        }
+        const { valor, tachado } = aplicarLimiteClase(car, valorTirado);
+        if (tachado) nuevasTachadas[car] = tachado;
         nuevasTiradas[car] = valor.toString();
       }
     });
     setTiradas(nuevasTiradas);
+    setTiradasTachadas(nuevasTachadas);
+    setTiradasPulso((prev) => {
+      const siguiente = { ...prev };
+      Object.keys(nuevasTiradas).forEach((car) => {
+        siguiente[car] = (siguiente[car] ?? 0) + 1;
+      });
+      return siguiente;
+    });
 
     // Calcular habilidades automáticamente
     // --- Copia de la lógica del botón Calcular habilidades ---
@@ -248,10 +297,9 @@ function App() {
     const destreza = parseInt(nuevasTiradas["Destreza"] || "0", 10);
     const sumaAA = fuerza + destreza;
     let bonusAA = "NO TIENE";
-    const clasesAA = ["ARQUERO", "CASACA AZUL", "ILMIONARIO", "GUARDABOSQUES"];
     if (
       claseSeleccionada &&
-      clasesAA.some((c) => claseSeleccionada.nombre.toUpperCase() === c.toUpperCase())
+      CLASES_BONUS_AA.some((c) => claseSeleccionada.nombre.toUpperCase() === c.toUpperCase())
     ) {
       if (sumaAA >= 0 && sumaAA <= 24) bonusAA = "Nada";
       else if (sumaAA >= 25 && sumaAA <= 40) bonusAA = "+1D4";
@@ -314,7 +362,7 @@ function App() {
   useEffect(() => {
     // Recalcula fórmulas y desglose cada vez que cambia raza/clase/nacionalidad.
     // Limpiar tiradas al cambiar raza o clase
-    setTiradas({});
+    limpiarTiradas();
     if (razaSeleccionada) {
       // Si la raza es SELOROK o DEMONIO, calcular solo con la raza, pero aplicar variaciones de nacionalidad si existen
       let resultadoBase = calcularCaracteristicasFinales(
@@ -399,6 +447,36 @@ function App() {
   const fichaContainerClass =
     activeTab === "detalles" ? "ficha-container ficha-container--wide" : "ficha-container";
 
+  // Notas impresas bajo cada casilla: el reglamento que el jugador necesita.
+  const notaRaza = razaSeleccionada
+    ? Object.entries(razaSeleccionada.caracteristicas)
+        .map(([nombre, formula]) => `${nombre} ${formula}`)
+        .join(" · ")
+    : null;
+
+  const notaClase = claseSeleccionada
+    ? [
+        ...(claseSeleccionada.variacion_caracteristicas ?? []),
+        ...(claseSeleccionada.variacion_caracMINMAX ?? []),
+      ].join(" · ") || null
+    : null;
+
+  const notaNacionalidad = nacionalidadSeleccionada
+    ? [
+        `Tira 1d100 entre ${nacionalidadSeleccionada.minimo} y ${nacionalidadSeleccionada.maximo}`,
+        ...(nacionalidadSeleccionada.variacion_caracteristicas ?? []),
+      ].join(" · ")
+    : null;
+
+  const notaOrigen = origenSeleccionado
+    ? [
+        ...(origenSeleccionado.variacion_habilidades ?? []),
+        ...Object.entries(origenSeleccionado.variacion_bonus_combate ?? {}).map(
+          ([tipo, valor]) => `${tipo} ${valor}`,
+        ),
+      ].join(" · ") || null
+    : null;
+
   return (
     <>
       <header className="app-topbar">
@@ -434,392 +512,363 @@ function App() {
       </header>
 
       <main className={fichaContainerClass}>
-        {mostrarLogo && (
-          <div className="logo-container">
-            <img
-              src={activeTab === "strom" ? "/Foto1.JPG" : "/logo.webp"}
-              alt="Logo"
-              className={`logo-img${
-                activeTab === "bonificaciones" || activeTab === "detalles" ? " logo-img--small" : ""
-              }${activeTab === "strom" ? " logo-img--strom" : ""}`}
-            />
-          </div>
-        )}
         {activeTab !== "detalles" && activeTab !== "strom" && (
           <h2 className="ficha-title">{tituloSeccion}</h2>
         )}
 
         <GeneradorSection isActive={activeTab === "generador"}>
+          {/* Paso 1 · Raza */}
           <div className="ficha-select-group" data-paso="1" data-nombre="Raza">
-            <div className="ficha-combo-row">
-              <button
-                type="button"
-                className="ficha-dado-btn"
-                title="Seleccionar raza aleatoria"
-                aria-label="Seleccionar raza aleatoria"
-                disabled={razas.length === 0}
-                onClick={() => {
-                  if (razas.length === 0) return;
-                  const idx = Math.floor(Math.random() * razas.length);
-                  const r = razas[idx];
-                  setRazaSeleccionada(r);
-                  handleComboChange();
-                  setResultadoHabilidades(null);
-                  setNacionalidadSeleccionada(null);
-                  if (r && ["SELOROK", "DEMONIOS", "DEMONIO", "SELEROK"].includes(r.nombre.toUpperCase())) {
-                    setClaseSeleccionada(null);
-                  }
-                  setMensaje(`Raza aleatoria: ${r.nombre}`);
-                }}
-              >
-                🎲
-              </button>
-              <Select
-                id="raza-select"
-                className={`ficha-select ${razaSeleccionada ? "seleccion-raza" : ""}`}
-                title="Selecciona una raza"
-                displayEmpty
-                value={razaSeleccionada?.nombre || ""}
-                onChange={(e: SelectChangeEvent) => {
-                  const r = razas.find((r) => r.nombre === e.target.value);
-                  setRazaSeleccionada(r || null);
-                  handleComboChange();
-                  setResultadoHabilidades(null); // Oculta resultados de habilidades
-                  setNacionalidadSeleccionada(null); // Deselecciona nacionalidad al cambiar raza
-                  setInputRaza(""); // Limpiar input asociado
-                  if (r && ["SELOROK", "DEMONIOS", "DEMONIO", "SELEROK"].includes(r.nombre.toUpperCase())) {
-                    setClaseSeleccionada(null);
-                    setInputClase("");
-                  }
-                }}
-              >
-                <MenuItem value="">
-                  <em>Raza</em>
-                </MenuItem>
-                {razas.map((r) => (
-                  <MenuItem key={r.nombre} value={r.nombre}>
-                    {r.nombre.toUpperCase()}
-                  </MenuItem>
-                ))}
-              </Select>
-              <input
-                type="number"
-                maxLength={3}
-                className="combo-mini-input"
-                placeholder="###"
-                value={inputRaza}
-                onChange={(e) => setInputRaza(e.target.value)}
-                disabled
-              />
+            <div className="ficha-paso">
+              <span className="ficha-paso-num">1</span>
+              <span className="ficha-paso-nombre">Raza</span>
             </div>
-          </div>
-          <div className="ficha-select-group" data-paso="2" data-nombre="Clase">
-            <div className="ficha-combo-row">
-              <button
-                type="button"
-                className="ficha-dado-btn"
-                title="Seleccionar clase aleatoria"
-                aria-label="Seleccionar clase aleatoria"
-                disabled={
-                  clases.length === 0 ||
-                  (!!razaSeleccionada &&
-                    ["SELOROK", "DEMONIOS", "DEMONIO", "SELEROK"].includes(
-                      razaSeleccionada.nombre.toUpperCase(),
-                    ))
-                }
-                onClick={() => {
-                  if (
-                    clases.length === 0 ||
-                    (razaSeleccionada &&
-                      ["SELOROK", "DEMONIOS", "DEMONIO", "SELEROK"].includes(
-                        razaSeleccionada.nombre.toUpperCase(),
-                      ))
-                  )
-                    return;
-                  const idx = Math.floor(Math.random() * clases.length);
-                  const c = clases[idx];
-                  setClaseSeleccionada(c);
-                  setTiradas({});
-                  setResultadoHabilidades(null);
-                  setNacionalidadSeleccionada(null);
-                  setOrigenSeleccionado(null);
-                  handleComboChange();
-                  setMensaje(`Clase aleatoria: ${c.nombre}`);
-                }}
-              >
-                🎲
-              </button>
-              <Select
-                id="clase-select"
-                className={`ficha-select ${claseSeleccionada ? "seleccion-clase" : ""}`}
-                title="Selecciona una clase"
-                displayEmpty
-                value={claseSeleccionada?.nombre || ""}
-                onChange={(e: SelectChangeEvent) => {
-                  const c = clases.find((c) => c.nombre === e.target.value);
-                  setClaseSeleccionada(c || null);
-                  setTiradas({}); // Limpiar tiradas al cambiar la clase
-                  setResultadoHabilidades(null); // Oculta resultados de habilidades
-                  setNacionalidadSeleccionada(null); // Deselecciona nacionalidad
-                  setOrigenSeleccionado(null); // Limpia el origen seleccionado
-                  setInputClase(""); // Limpiar input asociado
-                  handleComboChange();
-                  // Si hay un origen seleccionado, recalcular automáticamente los valores de ese origen
-                  if (origenSeleccionado && c) {
-                    // Simular el cambio de origen para recalcular todo lo dependiente
-                    setOrigenSeleccionado(origenSeleccionado);
-                    // Opcional: puedes agregar aquí cualquier lógica adicional de cálculo si es necesario
-                  }
-                }}
-                disabled={Boolean(
-                  razaSeleccionada &&
-                  ["SELOROK", "DEMONIOS", "DEMONIO", "SELEROK"].includes(
-                    razaSeleccionada.nombre.toUpperCase(),
-                  ),
-                )}
-              >
-                <MenuItem value="">
-                  <em>Clase</em>
-                </MenuItem>
-                {clases.map((c) => (
-                  <MenuItem key={c.nombre} value={c.nombre}>
-                    {c.nombre.toUpperCase()}
+            <div className="ficha-campo">
+              <div className="ficha-combo-row">
+                <Select
+                  id="raza-select"
+                  className={`ficha-select ${razaSeleccionada ? "seleccion-raza" : ""}`}
+                  title="Selecciona una raza"
+                  displayEmpty
+                  value={razaSeleccionada?.nombre || ""}
+                  onChange={(e: SelectChangeEvent) => {
+                    const r = razas.find((r) => r.nombre === e.target.value);
+                    setRazaSeleccionada(r || null);
+                    setResultadoHabilidades(null); // Oculta resultados de habilidades
+                    setNacionalidadSeleccionada(null); // Deselecciona nacionalidad al cambiar raza
+                    if (r && RAZAS_SIN_CLASE.includes(r.nombre.toUpperCase())) {
+                      setClaseSeleccionada(null);
+                    }
+                  }}
+                >
+                  <MenuItem value="">
+                    <em>Raza</em>
                   </MenuItem>
-                ))}
-              </Select>
-              <input
-                type="number"
-                maxLength={3}
-                className="combo-mini-input"
-                placeholder="###"
-                value={inputClase}
-                onChange={(e) => setInputClase(e.target.value)}
-                disabled
-              />
-            </div>
-          </div>
-          {/* Combo de Nacionalidad */}
-          <div className="ficha-select-group" data-paso="3" data-nombre="Nacionalidad">
-            <div className="ficha-combo-row">
-              <button
-                type="button"
-                className="ficha-dado-btn"
-                title="Tirar dado de nacionalidad"
-                aria-label="Tirar dado de nacionalidad"
-                disabled={!razaSeleccionada}
-                onClick={() => {
-                  // Lanzar número aleatorio entre 1 y 100
-                  const tirada = Math.floor(Math.random() * 100) + 1;
-                  // Buscar nacionalidad correspondiente
-                  let resultado = null;
-                  for (const n of nacionalidades) {
-                    // Convención de tablas: "00" representa 100.
-                    let min = parseInt(n.minimo, 10);
-                    let max = parseInt(n.maximo, 10);
-                    if (n.minimo === "00") min = 100;
-                    if (n.maximo === "00") max = 100;
-                    // Si el rango es invertido (ej: Org: 00-00)
-                    if (min > max) {
-                      [min, max] = [max, min];
-                    }
-                    if (tirada >= min && tirada <= max) {
-                      resultado = n;
-                      break;
-                    }
-                    // Para rangos que incluyen 100 como "00"
-                    if (tirada === 100 && (n.minimo === "00" || n.maximo === "00")) {
-                      resultado = n;
-                      break;
-                    }
-                  }
-                  if (resultado) {
-                    setNacionalidadSeleccionada(resultado);
-                    setTiradas({});
+                  {razas.map((r) => (
+                    <MenuItem key={r.nombre} value={r.nombre}>
+                      {r.nombre.toUpperCase()}
+                    </MenuItem>
+                  ))}
+                </Select>
+                <button
+                  type="button"
+                  className="ficha-dado-btn"
+                  title="Seleccionar raza aleatoria"
+                  aria-label="Seleccionar raza aleatoria"
+                  disabled={razas.length === 0}
+                  onClick={() => {
+                    if (razas.length === 0) return;
+                    const idx = Math.floor(Math.random() * razas.length);
+                    const r = razas[idx];
+                    setRazaSeleccionada(r);
                     setResultadoHabilidades(null);
-                    setOrigenSeleccionado(null);
-                    handleComboChange();
-                    setMensaje(`Tirada: ${tirada} → Nacionalidad: ${resultado.nombre}`);
-                  } else {
-                    setMensaje(`Tirada: ${tirada} → No se encontró nacionalidad.`);
-                  }
-                }}
-              >
-                🎲
-              </button>
-              <Select
-                id="nacionalidad-select"
-                className={`ficha-select ${nacionalidadSeleccionada ? "seleccion-nacion" : ""}`}
-                title="Selecciona una nacionalidad"
-                displayEmpty
-                value={nacionalidadSeleccionada?.nombre || ""}
-                onChange={(e: SelectChangeEvent) => {
-                  const n = nacionalidades.find((n) => n.nombre === e.target.value);
-                  setNacionalidadSeleccionada(n || null);
-                  setTiradas({}); // Limpiar tiradas al cambiar nacionalidad
-                  setResultadoHabilidades(null); // Oculta resultados de habilidades
-                  setOrigenSeleccionado(null); // Limpiar origen al cambiar nacionalidad
-                  setInputNacionalidad(""); // Limpiar input de nacionalidad siempre que cambie el combo
-                  setInputOrigen(""); // Limpiar input de origen también
-                  handleComboChange();
-                }}
-                disabled={!razaSeleccionada}
-              >
-                <MenuItem value="">
-                  <em>Nacionalidad</em>
-                </MenuItem>
-                {nacionalidades.map((n) => (
-                  <MenuItem key={n.nombre} value={n.nombre}>
-                    {n.nombre}
+                    setNacionalidadSeleccionada(null);
+                    if (esRazaSinClase(r)) {
+                      setClaseSeleccionada(null);
+                    }
+                    setMensaje(`Raza aleatoria: ${r.nombre}`);
+                  }}
+                >
+                  <CasinoIcon />
+                </button>
+              </div>
+              {notaRaza && (
+                <p className="ficha-campo-sub">
+                  <b>Tiradas:</b> {notaRaza}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Paso 2 · Clase */}
+          <div className="ficha-select-group" data-paso="2" data-nombre="Clase">
+            <div className="ficha-paso">
+              <span className="ficha-paso-num">2</span>
+              <span className="ficha-paso-nombre">Clase</span>
+            </div>
+            <div className="ficha-campo">
+              <div className="ficha-combo-row">
+                <Select
+                  id="clase-select"
+                  className={`ficha-select ${claseSeleccionada ? "seleccion-clase" : ""}`}
+                  title="Selecciona una clase"
+                  displayEmpty
+                  value={claseSeleccionada?.nombre || ""}
+                  onChange={(e: SelectChangeEvent) => {
+                    const c = clases.find((c) => c.nombre === e.target.value);
+                    setClaseSeleccionada(c || null);
+                    limpiarTiradas(); // Limpiar tiradas al cambiar la clase
+                    setResultadoHabilidades(null); // Oculta resultados de habilidades
+                    setNacionalidadSeleccionada(null); // Deselecciona nacionalidad
+                    setOrigenSeleccionado(null); // Limpia el origen seleccionado
+                  }}
+                  disabled={esRazaSinClase(razaSeleccionada)}
+                >
+                  <MenuItem value="">
+                    <em>Clase</em>
                   </MenuItem>
-                ))}
-              </Select>
-              <Tooltip title="Introduce un número entre 1 y 100 para seleccionar nacionalidad" arrow>
-                <input
-                  type="number"
-                  maxLength={3}
-                  className="combo-mini-input"
-                  placeholder="###"
-                  value={inputNacionalidad}
-                  onChange={(e) => {
-                    setInputNacionalidad(e.target.value);
-                    const valor = parseInt(e.target.value, 10);
-                    if (isNaN(valor)) return;
-                    let resultado = null;
+                  {clases.map((c) => (
+                    <MenuItem key={c.nombre} value={c.nombre}>
+                      {c.nombre.toUpperCase()}
+                    </MenuItem>
+                  ))}
+                </Select>
+                <button
+                  type="button"
+                  className="ficha-dado-btn"
+                  title="Seleccionar clase aleatoria"
+                  aria-label="Seleccionar clase aleatoria"
+                  disabled={clases.length === 0 || esRazaSinClase(razaSeleccionada)}
+                  onClick={() => {
+                    if (clases.length === 0 || esRazaSinClase(razaSeleccionada)) return;
+                    const idx = Math.floor(Math.random() * clases.length);
+                    const c = clases[idx];
+                    setClaseSeleccionada(c);
+                    limpiarTiradas();
+                    setResultadoHabilidades(null);
+                    setNacionalidadSeleccionada(null);
+                    setOrigenSeleccionado(null);
+                    setMensaje(`Clase aleatoria: ${c.nombre}`);
+                  }}
+                >
+                  <CasinoIcon />
+                </button>
+              </div>
+              {notaClase && (
+                <p className="ficha-campo-sub">
+                  <b>Clase:</b> {notaClase}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Paso 3 · Nacionalidad */}
+          <div className="ficha-select-group" data-paso="3" data-nombre="Nacionalidad">
+            <div className="ficha-paso">
+              <span className="ficha-paso-num">3</span>
+              <span className="ficha-paso-nombre">Nacionalidad</span>
+            </div>
+            <div className="ficha-campo">
+              <div className="ficha-combo-row">
+                <Select
+                  id="nacionalidad-select"
+                  className={`ficha-select ${nacionalidadSeleccionada ? "seleccion-nacion" : ""}`}
+                  title="Selecciona una nacionalidad"
+                  displayEmpty
+                  value={nacionalidadSeleccionada?.nombre || ""}
+                  onChange={(e: SelectChangeEvent) => {
+                    const n = nacionalidades.find((n) => n.nombre === e.target.value);
+                    setNacionalidadSeleccionada(n || null);
+                    limpiarTiradas(); // Limpiar tiradas al cambiar nacionalidad
+                    setResultadoHabilidades(null); // Oculta resultados de habilidades
+                    setOrigenSeleccionado(null); // Limpia origen al cambiar nacionalidad
+                    setInputNacionalidad(""); // Limpiar input de nacionalidad siempre que cambie el combo
+                    setInputOrigen(""); // Limpiar input de origen también
+                  }}
+                  disabled={!razaSeleccionada}
+                >
+                  <MenuItem value="">
+                    <em>Nacionalidad</em>
+                  </MenuItem>
+                  {nacionalidades.map((n) => (
+                    <MenuItem key={n.nombre} value={n.nombre}>
+                      {n.nombre}
+                    </MenuItem>
+                  ))}
+                </Select>
+                <Tooltip title="Introduce un número entre 1 y 100 para seleccionar nacionalidad" arrow>
+                  <input
+                    type="number"
+                    maxLength={3}
+                    className="combo-mini-input"
+                    placeholder="###"
+                    value={inputNacionalidad}
+                    onChange={(e) => {
+                      setInputNacionalidad(e.target.value);
+                      const valor = parseInt(e.target.value, 10);
+                      if (isNaN(valor)) return;
+                      let resultado = null;
+                      for (const n of nacionalidades) {
+                        // Mismo criterio de lectura de rangos que en la tirada aleatoria.
+                        let min = parseInt(n.minimo, 10);
+                        let max = parseInt(n.maximo, 10);
+                        if (n.minimo === "00") min = 100;
+                        if (n.maximo === "00") max = 100;
+                        if (min > max) [min, max] = [max, min];
+                        if (valor >= min && valor <= max) {
+                          resultado = n;
+                          break;
+                        }
+                        if (valor === 100 && (n.minimo === "00" || n.maximo === "00")) {
+                          resultado = n;
+                          break;
+                        }
+                      }
+                      setNacionalidadSeleccionada(resultado || null);
+                      limpiarTiradas();
+                      setResultadoHabilidades(null);
+                      setOrigenSeleccionado(null);
+                      if (e.target.value === "") setInputNacionalidad("");
+                    }}
+                    disabled={!razaSeleccionada}
+                    aria-label="Tirada de nacionalidad"
+                  />
+                </Tooltip>
+                <button
+                  type="button"
+                  className="ficha-dado-btn"
+                  title="Tirar dado de nacionalidad"
+                  aria-label="Tirar dado de nacionalidad"
+                  disabled={!razaSeleccionada}
+                  onClick={() => {
+                    // Lanzar número aleatorio entre 1 y 100
+                    const tirada = Math.floor(Math.random() * 100) + 1;
+                    // Buscar nacionalidad correspondiente
+                    let encontrado = null;
                     for (const n of nacionalidades) {
-                      // Mismo criterio de lectura de rangos que en la tirada aleatoria.
+                      // Convención de tablas: "00" representa 100.
                       let min = parseInt(n.minimo, 10);
                       let max = parseInt(n.maximo, 10);
                       if (n.minimo === "00") min = 100;
                       if (n.maximo === "00") max = 100;
-                      if (min > max) [min, max] = [max, min];
-                      if (valor >= min && valor <= max) {
-                        resultado = n;
+                      // Si el rango es invertido (ej: Org: 00-00)
+                      if (min > max) {
+                        [min, max] = [max, min];
+                      }
+                      if (tirada >= min && tirada <= max) {
+                        encontrado = n;
                         break;
                       }
-                      if (valor === 100 && (n.minimo === "00" || n.maximo === "00")) {
-                        resultado = n;
+                      // Para rangos que incluyen 100 como "00"
+                      if (tirada === 100 && (n.minimo === "00" || n.maximo === "00")) {
+                        encontrado = n;
                         break;
                       }
                     }
-                    setNacionalidadSeleccionada(resultado || null);
-                    setTiradas({});
-                    setResultadoHabilidades(null);
-                    setOrigenSeleccionado(null);
-                    if (e.target.value === "") setInputNacionalidad("");
-                    handleComboChange();
+                    if (encontrado) {
+                      setNacionalidadSeleccionada(encontrado);
+                      limpiarTiradas();
+                      setResultadoHabilidades(null);
+                      setOrigenSeleccionado(null);
+                      setMensaje(`Tirada: ${tirada} → Nacionalidad: ${encontrado.nombre}`);
+                    } else {
+                      setMensaje(`Tirada: ${tirada} → No se encontró nacionalidad.`);
+                    }
                   }}
-                  disabled={!razaSeleccionada}
-                  aria-label="Tirada de nacionalidad"
-                />
-              </Tooltip>
+                >
+                  <CasinoIcon />
+                </button>
+              </div>
+              {notaNacionalidad && (
+                <p className="ficha-campo-sub">
+                  <b>Nacionalidad:</b> {notaNacionalidad}
+                </p>
+              )}
             </div>
           </div>
-          {/* Combo de Origen */}
+
+          {/* Paso 4 · Origen */}
           <div className="ficha-select-group" data-paso="4" data-nombre="Origen">
-            <div className="ficha-combo-row">
-              <button
-                type="button"
-                className="ficha-dado-btn"
-                title="Tirar dado de origen"
-                aria-label="Tirar dado de origen"
-                disabled={!nacionalidadSeleccionada}
-                onClick={() => {
-                  if (!nacionalidadSeleccionada) return;
-                  const tirada = Math.floor(Math.random() * 100) + 1;
-                  const origenSocial = nacionalidadSeleccionada.origen_social;
-                  if (!Array.isArray(origenSocial)) {
-                    setMensaje("La nacionalidad seleccionada no tiene tabla de origen social válida.");
-                    return;
-                  }
-                  let origenNombre = null;
-                  // Recorre entradas tipo "01-50: Noble" para resolver el origen por rango.
-                  for (const rango of origenSocial) {
-                    // Ejemplo: "01-50: Noble"
-                    const partes = rango.split(":");
-                    if (partes.length < 2) continue;
-                    const rangoStr = partes[0].trim();
-                    const nombre = partes[1].trim();
-                    let [minStr, maxStr] = rangoStr.split("-");
-                    minStr = minStr.trim();
-                    maxStr = maxStr.trim();
-                    let min = parseInt(minStr, 10);
-                    let max = parseInt(maxStr, 10);
-                    if (minStr === "00") min = 100;
-                    if (maxStr === "00") max = 100;
-                    if (min > max) [min, max] = [max, min];
-                    if (tirada >= min && tirada <= max) {
-                      origenNombre = nombre.toUpperCase();
-                      break;
-                    }
-                    if (tirada === 100 && (minStr === "00" || maxStr === "00")) {
-                      origenNombre = nombre.toUpperCase();
-                      break;
-                    }
-                  }
-                  if (origenNombre) {
-                    // Buscar el objeto origen en origenesFiltrados
-                    const origenObj = origenesFiltrados.find(
-                      (o) => o.nombre.trim().toUpperCase() === origenNombre,
-                    );
-                    if (origenObj) {
-                      setOrigenSeleccionado(origenObj);
-                      setTiradas({});
-                      setResultadoHabilidades(null);
-                      setMensaje(`Tirada: ${tirada} → Origen: ${origenObj.nombre}`);
-                    } else {
-                      setMensaje(
-                        `Tirada: ${tirada} → Origen encontrado en tabla: ${origenNombre}, pero no existe en el combo.`,
-                      );
-                    }
-                  } else {
-                    setMensaje(`Tirada: ${tirada} → No se encontró origen.`);
-                  }
-                }}
-              >
-                🎲
-              </button>
-              <Select
-                id="origen-select"
-                className="ficha-select"
-                title="Selecciona un origen"
-                displayEmpty
-                value={origenSeleccionado?.nombre || ""}
-                onChange={(e: SelectChangeEvent) => {
-                  const o = origenesFiltrados.find((o) => o.nombre === e.target.value);
-                  setOrigenSeleccionado(o || null);
-                  setTiradas({}); // Limpiar tiradas al cambiar origen
-                  setResultadoHabilidades(null); // Oculta resultados de habilidades
-                  setInputOrigen(""); // Limpiar input de origen siempre que cambie el combo
-                  handleComboChange();
-                }}
-                disabled={!nacionalidadSeleccionada}
-              >
-                <MenuItem value="">
-                  <em>Origen</em>
-                </MenuItem>
-                {origenesFiltrados.map((o) => (
-                  <MenuItem key={o.nombre} value={o.nombre}>
-                    {o.nombre}
+            <div className="ficha-paso">
+              <span className="ficha-paso-num">4</span>
+              <span className="ficha-paso-nombre">Origen</span>
+            </div>
+            <div className="ficha-campo">
+              <div className="ficha-combo-row">
+                <Select
+                  id="origen-select"
+                  className="ficha-select"
+                  title="Selecciona un origen"
+                  displayEmpty
+                  value={origenSeleccionado?.nombre || ""}
+                  onChange={(e: SelectChangeEvent) => {
+                    const o = origenesFiltrados.find((o) => o.nombre === e.target.value);
+                    setOrigenSeleccionado(o || null);
+                    limpiarTiradas(); // Limpiar tiradas al cambiar origen
+                    setResultadoHabilidades(null); // Oculta resultados de habilidades
+                    setInputOrigen(""); // Limpiar input de origen siempre que cambie el combo
+                  }}
+                  disabled={!nacionalidadSeleccionada}
+                >
+                  <MenuItem value="">
+                    <em>Origen</em>
                   </MenuItem>
-                ))}
-              </Select>
-              <Tooltip title="Introduce un número entre 1 y 100 para seleccionar origen" arrow>
-                <input
-                  type="number"
-                  maxLength={3}
-                  className="combo-mini-input"
-                  placeholder="###"
-                  value={inputOrigen}
-                  onChange={(e) => {
-                    setInputOrigen(e.target.value);
+                  {origenesFiltrados.map((o) => (
+                    <MenuItem key={o.nombre} value={o.nombre}>
+                      {o.nombre}
+                    </MenuItem>
+                  ))}
+                </Select>
+                <Tooltip title="Introduce un número entre 1 y 100 para seleccionar origen" arrow>
+                  <input
+                    type="number"
+                    maxLength={3}
+                    className="combo-mini-input"
+                    placeholder="###"
+                    value={inputOrigen}
+                    onChange={(e) => {
+                      setInputOrigen(e.target.value);
+                      if (!nacionalidadSeleccionada) return;
+                      const valor = parseInt(e.target.value, 10);
+                      if (isNaN(valor)) return;
+                      const origenSocial = nacionalidadSeleccionada.origen_social;
+                      if (!Array.isArray(origenSocial)) return;
+                      let origenNombre = null;
+                      // Igual que la tirada automática, pero usando el valor introducido por el usuario.
+                      for (const rango of origenSocial) {
+                        const partes = rango.split(":");
+                        if (partes.length < 2) continue;
+                        const rangoStr = partes[0].trim();
+                        const nombre = partes[1].trim();
+                        let [minStr, maxStr] = rangoStr.split("-");
+                        minStr = minStr.trim();
+                        maxStr = maxStr.trim();
+                        let min = parseInt(minStr, 10);
+                        let max = parseInt(maxStr, 10);
+                        if (minStr === "00") min = 100;
+                        if (maxStr === "00") max = 100;
+                        if (min > max) [min, max] = [max, min];
+                        if (valor >= min && valor <= max) {
+                          origenNombre = nombre.toUpperCase();
+                          break;
+                        }
+                        if (valor === 100 && (minStr === "00" || maxStr === "00")) {
+                          origenNombre = nombre.toUpperCase();
+                          break;
+                        }
+                      }
+                      if (origenNombre) {
+                        const origenObj = origenesFiltrados.find(
+                          (o) => o.nombre.trim().toUpperCase() === origenNombre,
+                        );
+                        setOrigenSeleccionado(origenObj || null);
+                        limpiarTiradas();
+                        setResultadoHabilidades(null);
+                        if (e.target.value === "") setInputOrigen("");
+                      }
+                    }}
+                    disabled={!nacionalidadSeleccionada}
+                    aria-label="Tirada de origen"
+                  />
+                </Tooltip>
+                <button
+                  type="button"
+                  className="ficha-dado-btn"
+                  title="Tirar dado de origen"
+                  aria-label="Tirar dado de origen"
+                  disabled={!nacionalidadSeleccionada}
+                  onClick={() => {
                     if (!nacionalidadSeleccionada) return;
-                    const valor = parseInt(e.target.value, 10);
-                    if (isNaN(valor)) return;
+                    const tirada = Math.floor(Math.random() * 100) + 1;
                     const origenSocial = nacionalidadSeleccionada.origen_social;
-                    if (!Array.isArray(origenSocial)) return;
+                    if (!Array.isArray(origenSocial)) {
+                      setMensaje("La nacionalidad seleccionada no tiene tabla de origen social válida.");
+                      return;
+                    }
                     let origenNombre = null;
-                    // Igual que la tirada automática, pero usando el valor introducido por el usuario.
+                    // Recorre entradas tipo "01-50: Noble" para resolver el origen por rango.
                     for (const rango of origenSocial) {
+                      // Ejemplo: "01-50: Noble"
                       const partes = rango.split(":");
                       if (partes.length < 2) continue;
                       const rangoStr = partes[0].trim();
@@ -832,30 +881,43 @@ function App() {
                       if (minStr === "00") min = 100;
                       if (maxStr === "00") max = 100;
                       if (min > max) [min, max] = [max, min];
-                      if (valor >= min && valor <= max) {
+                      if (tirada >= min && tirada <= max) {
                         origenNombre = nombre.toUpperCase();
                         break;
                       }
-                      if (valor === 100 && (minStr === "00" || maxStr === "00")) {
+                      if (tirada === 100 && (minStr === "00" || maxStr === "00")) {
                         origenNombre = nombre.toUpperCase();
                         break;
                       }
                     }
                     if (origenNombre) {
+                      // Buscar el objeto origen en origenesFiltrados
                       const origenObj = origenesFiltrados.find(
                         (o) => o.nombre.trim().toUpperCase() === origenNombre,
                       );
-                      setOrigenSeleccionado(origenObj || null);
-                      setTiradas({});
-                      setResultadoHabilidades(null);
-                      if (e.target.value === "") setInputOrigen("");
-                      handleComboChange();
+                      if (origenObj) {
+                        setOrigenSeleccionado(origenObj);
+                        limpiarTiradas();
+                        setResultadoHabilidades(null);
+                        setMensaje(`Tirada: ${tirada} → Origen: ${origenObj.nombre}`);
+                      } else {
+                        setMensaje(
+                          `Tirada: ${tirada} → Origen encontrado en tabla: ${origenNombre}, pero no existe en el combo.`,
+                        );
+                      }
+                    } else {
+                      setMensaje(`Tirada: ${tirada} → No se encontró origen.`);
                     }
                   }}
-                  disabled={!nacionalidadSeleccionada}
-                  aria-label="Tirada de origen"
-                />
-              </Tooltip>
+                >
+                  <CasinoIcon />
+                </button>
+              </div>
+              {notaOrigen && (
+                <p className="ficha-campo-sub">
+                  <b>Origen:</b> {notaOrigen}
+                </p>
+              )}
             </div>
           </div>
 
@@ -898,17 +960,37 @@ function App() {
                         desgloseDados[car] || dado
                       )}
                     </span>
-                    <input
-                      type="number"
-                      min="1"
-                      className="ficha-resultado-input ficha-resultado-input-grande"
-                      placeholder="Tirada"
-                      value={tiradas[car] || ""}
-                      onChange={(e) => {
-                        manejarCambioCaracteristica(car, e.target.value);
-                      }}
-                      aria-label={`Tirada para ${car}`}
-                    />
+                    <span className="ficha-tirada-zona">
+                      {tiradasTachadas[car] && (
+                        <span
+                          className="ficha-correccion"
+                          title={`Se escribió ${tiradasTachadas[car]}, pero la clase limita ${car} a ${tiradas[car]}.`}
+                        >
+                          <span className="ficha-correccion-original" aria-hidden="true">
+                            {tiradasTachadas[car]}
+                          </span>
+                        </span>
+                      )}
+                      <span className="ficha-tirada-anim" key={`${car}-${tiradasPulso[car] ?? 0}`}>
+                        <input
+                          type="number"
+                          min="1"
+                          className={`ficha-resultado-input ficha-resultado-input-grande${
+                            tiradasPulso[car] ? " es-tinta" : ""
+                          }${tiradasTachadas[car] ? " es-corregida" : ""}`}
+                          placeholder="Tirada"
+                          value={tiradas[car] || ""}
+                          onChange={(e) => {
+                            manejarCambioCaracteristica(car, e.target.value);
+                          }}
+                          aria-label={`Tirada para ${car}${
+                            tiradasTachadas[car]
+                              ? ` (corregida: se escribió ${tiradasTachadas[car]}, la clase la limita a ${tiradas[car]})`
+                              : ""
+                          }`}
+                        />
+                      </span>
+                    </span>
                     <button
                       type="button"
                       className="ficha-dado-btn"
@@ -933,23 +1015,21 @@ function App() {
                           valor = 0;
                         }
                         // Validar límites si existen
-                        if (limitaciones.length > 0) {
-                          const validacion = validarLimitesCaracteristica(
-                            car as NombreCaracteristica,
-                            valor,
-                            limitaciones,
-                          );
-                          if (!validacion.valido && validacion.valorCorregido !== undefined) {
-                            valor = validacion.valorCorregido;
-                          }
-                        }
+                        const { valor: valorFinal, tachado } = aplicarLimiteClase(car, valor);
                         setTiradas((prev) => ({
                           ...prev,
-                          [car]: valor.toString(),
+                          [car]: valorFinal.toString(),
                         }));
+                        setTiradasTachadas((prev) => {
+                          const siguiente = { ...prev };
+                          if (tachado) siguiente[car] = tachado;
+                          else delete siguiente[car];
+                          return siguiente;
+                        });
+                        setTiradasPulso((prev) => ({ ...prev, [car]: (prev[car] ?? 0) + 1 }));
                       }}
                     >
-                      🎲
+                      <CasinoIcon />
                     </button>
                   </li>
                 ))}
@@ -1023,10 +1103,9 @@ function App() {
                     const destreza = parseInt(tiradas["Destreza"] || "0", 10);
                     const sumaAA = fuerza + destreza;
                     let bonusAA = "NO TIENE";
-                    const clasesAA = ["ARQUERO", "CASACA AZUL", "ILMIONARIO", "GUARDABOSQUES"];
                     if (
                       claseSeleccionada &&
-                      clasesAA.some((c) => claseSeleccionada.nombre.toUpperCase() === c.toUpperCase())
+                      CLASES_BONUS_AA.some((c) => claseSeleccionada.nombre.toUpperCase() === c.toUpperCase())
                     ) {
                       if (sumaAA >= 0 && sumaAA <= 24) bonusAA = "Nada";
                       else if (sumaAA >= 25 && sumaAA <= 40) bonusAA = "+1D4";

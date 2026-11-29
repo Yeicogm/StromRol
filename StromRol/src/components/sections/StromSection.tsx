@@ -35,6 +35,14 @@ export default function StromSection({ isActive }: StromSectionProps) {
             </a>
           </div>
         </div>
+        <div className="strom-media">
+          <figure className="strom-image-card">
+            <img src="/Foto1.JPG" alt="Partida de Strom" className="strom-image" />
+            <figcaption className="strom-image-caption">
+              Strom se sigue jugando en el mismo sitio donde nació, en Marbella.
+            </figcaption>
+          </figure>
+        </div>
       </div>
     </section>
   );

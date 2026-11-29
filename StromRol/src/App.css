@@ -1,61 +1,51 @@
 /* ==========================================================================
-   StromRol — Hoja de estilos principal (rediseño "grimdark" mobile-first)
+   StromRol — "La Ficha del Cuaderno"
+   Una hoja de cuaderno de cuadros impresa sobre papel cálido.
    Tokens sincronizados con src/theme.ts (MUI):
-   fondo carbón #141210 · superficie #1e1a17 · texto pergamino #e9e0d0
-   acentos: oro #e0a83c · cobre #c96f3b · musgo #7a9e63 · óxido #c25b4e
+   papel #F3F1E9 · ficha #FBFAF6 · retícula #B9C6D6
+   tinta #1B2B4A · grafito #5A5A55 · rojo de corrección #C0453B
    ========================================================================== */
 
 :root {
-  --sr-bg: #141210;
-  --sr-surface: #1e1a17;
-  --sr-surface-2: #262019;
-  --sr-border: rgba(233, 224, 208, 0.1);
-  --sr-border-gold: rgba(224, 168, 60, 0.35);
-  --sr-gold: #e0a83c;
-  --sr-gold-soft: #f0c46a;
-  --sr-copper: #c96f3b;
-  --sr-moss: #7a9e63;
-  --sr-oxide: #c25b4e;
-  --sr-steel: #6f9bb3;
-  --sr-text: #e9e0d0;
-  --sr-text-dim: #b3a68f;
-  --sr-text-mute: #8a7f6c;
-  /* Semántica de los dados del desglose (por origen) */
-  --dado-raza: #74a9d8;
-  --dado-clase: #8fbf77;
-  --dado-nacion: #e8b04b;
-  --dado-total: #e5766a;
+  /* Superficies */
+  --sr-mesa: #e4e0d4;
+  --sr-papel: #f3f1e9;
+  --sr-ficha: #fbfaf6;
+  --sr-ficha-2: #f7f5ee;
+  --sr-rejilla: #b9c6d6;
+  --sr-borde: rgba(27, 43, 74, 0.18);
+  --sr-borde-fuerte: rgba(27, 43, 74, 0.42);
+
+  /* Tintas */
+  --sr-tinta: #1b2b4a;
+  --sr-grafito: #5a5a55;
+  --sr-grafito-claro: #8a8a82;
+  --sr-rojo: #c0453b;
+
+  /* Tintes semánticos del desglose de dados (por origen) */
+  --dado-raza: #1b2b4a;
+  --dado-clase: #4f6b3a;
+  --dado-nacion: #8a5f1d;
+  --dado-total: #3a3a36;
+
+  /* Sombras: siempre con desplazamiento y desenfoque suave */
+  --sr-sombra-ficha: 0 1px 2px rgba(27, 43, 74, 0.06), 0 8px 24px rgba(27, 43, 74, 0.07);
+  --sr-sombra-barra: 0 1px 0 rgba(27, 43, 74, 0.1), 0 6px 18px rgba(27, 43, 74, 0.08);
+
+  --sr-paso-alto: 26px;
 }
 
 /* --- Base ---------------------------------------------------------------- */
 
 body {
-  background-color: var(--sr-bg);
-  background-image: radial-gradient(
-    1200px 520px at 50% -160px,
-    rgba(224, 168, 60, 0.14),
-    rgba(224, 168, 60, 0) 70%
-  );
-  background-repeat: no-repeat;
-  background-attachment: fixed;
-  color: var(--sr-text);
-  font-family: "Alegreya Sans", "Segoe UI", sans-serif;
+  /* La mesa: un plano cálido liso sobre el que descansa la hoja. */
+  background-color: var(--sr-mesa);
+  color: var(--sr-tinta);
+  font-family: "Karla", "Segoe UI", sans-serif;
   font-size: 1rem;
   margin: 0;
   min-height: 100vh;
   overflow-x: hidden;
-}
-
-/* Textura sutil de dados sobre todo el fondo (identidad original) */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  background-image: url("/dadoFondo_750x750.png");
-  background-size: 240px auto;
-  opacity: 0.05;
-  pointer-events: none;
-  z-index: 0;
 }
 
 h1,
@@ -64,27 +54,28 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: "Cinzel", serif;
-  color: #f3ead9;
+  font-family: "Karla", "Segoe UI", sans-serif;
+  color: var(--sr-tinta);
 }
 
 a {
-  color: var(--sr-gold);
+  color: var(--sr-tinta);
   text-decoration: none;
-  transition: color 0.2s;
+  transition: color 0.18s ease;
 }
 
 a:hover {
-  color: var(--sr-gold-soft);
+  color: #3a4e72;
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 #root {
   position: relative;
   z-index: 1;
-  max-width: 1280px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 0 12px 96px;
+  padding: 0 14px 104px;
   box-sizing: border-box;
   width: 100%;
   text-align: left;
@@ -93,11 +84,11 @@ a:hover {
 
 @media (min-width: 901px) {
   #root {
-    padding-bottom: 32px;
+    padding-bottom: 40px;
   }
 }
 
-/* --- Shell: barra superior ------------------------------------------------ */
+/* --- Shell: cabecera de la hoja ------------------------------------------ */
 
 .app-topbar {
   position: sticky;
@@ -106,11 +97,9 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 8px 4px;
-  background: rgba(20, 18, 16, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--sr-border-gold);
+  padding: 10px 4px 0;
+  background: var(--sr-mesa);
+  border-bottom: 1.5px solid var(--sr-tinta);
 }
 
 .app-brand {
@@ -118,20 +107,20 @@ a:hover {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  padding-bottom: 8px;
 }
 
 .app-brand-logo {
-  height: 40px;
+  height: 38px;
   width: auto;
-  filter: drop-shadow(0 4px 12px rgba(224, 168, 60, 0.3));
 }
 
 .app-brand-name {
-  font-family: "Cinzel", serif;
-  font-weight: 900;
-  font-size: 1.15rem;
-  letter-spacing: 0.08em;
-  color: var(--sr-gold-soft);
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.16em;
+  color: var(--sr-tinta);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -143,12 +132,13 @@ a:hover {
 @media (min-width: 901px) {
   .app-topbar-tabs {
     display: flex;
-    gap: 6px;
+    align-items: flex-end;
+    gap: 2px;
     margin-left: auto;
   }
 }
 
-/* --- Shell: navegación inferior (móvil) ---------------------------------- */
+/* --- Navegación inferior (móvil) ----------------------------------------- */
 
 .app-bottomnav {
   position: fixed;
@@ -156,21 +146,22 @@ a:hover {
   left: 0;
   right: 0;
   z-index: 100;
-  background: rgba(20, 18, 16, 0.96) !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-top: 1px solid var(--sr-border-gold) !important;
+  background: var(--sr-ficha) !important;
+  border-top: 1.5px solid var(--sr-tinta) !important;
+  box-shadow: var(--sr-sombra-barra);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
 .app-bottomnav .MuiBottomNavigationAction-label {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .app-bottomnav .MuiBottomNavigationAction-label.Mui-selected {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
 }
 
 @media (min-width: 901px) {
@@ -179,20 +170,20 @@ a:hover {
   }
 }
 
-/* --- Tabs de sección (escritorio) ---------------------------------------- */
+/* --- Pestañas impresas (escritorio) -------------------------------------- */
 
 .ficha-tab-btn {
   appearance: none;
   border: none;
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
   background: transparent;
-  color: var(--sr-text-dim);
-  padding: 10px 12px 12px;
+  color: var(--sr-grafito);
+  padding: 10px 12px 9px;
   border-radius: 0;
-  font-family: "Cinzel", serif;
+  font-family: "Karla", "Segoe UI", sans-serif;
   font-weight: 700;
-  font-size: 0.85rem;
-  letter-spacing: 0.06em;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   line-height: 1;
   cursor: pointer;
@@ -200,8 +191,8 @@ a:hover {
   align-items: center;
   gap: 6px;
   transition:
-    color 0.2s ease,
-    border-color 0.2s ease;
+    color 0.18s ease,
+    border-color 0.18s ease;
 }
 
 .ficha-tab-btn-icon {
@@ -229,26 +220,25 @@ a:hover {
 }
 
 .ficha-tab-btn:hover {
-  color: var(--sr-text);
+  color: var(--sr-tinta);
   text-decoration: none;
 }
 
 .ficha-tab-btn.active {
-  color: var(--sr-gold-soft);
-  border-color: var(--sr-gold);
+  color: var(--sr-tinta);
+  border-color: var(--sr-rojo);
 }
 
 .ficha-tab-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(224, 168, 60, 0.25);
-  border-radius: 6px;
+  outline: 2px solid var(--sr-tinta);
+  outline-offset: 2px;
 }
 
 /* Variante "enlace externo" dentro de la topbar: mantiene el mismo tamaño
-   que los tabs internos pero usa un acento cálido distinto y nunca se marca
-   como activo, para señalar que abre un sitio externo (SIS). */
+   que los tabs internos pero nunca se marca como activo, para señalar que
+   abre un sitio externo (SIS). */
 .ficha-tab-btn--external {
-  color: var(--sr-text-dim);
+  color: var(--sr-grafito);
   border-bottom-color: transparent;
   text-decoration: none;
   display: inline-flex;
@@ -257,37 +247,39 @@ a:hover {
 }
 
 .ficha-tab-btn--external:hover {
-  color: var(--sr-gold-soft);
+  color: var(--sr-tinta);
   text-decoration: none;
 }
 
 .ficha-tab-btn--external:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(224, 168, 60, 0.25);
-  border-radius: 6px;
+  outline: 2px solid var(--sr-tinta);
+  outline-offset: 2px;
 }
 
-/* --- Contenedor principal ------------------------------------------------- */
+/* --- Hoja / contenedor principal ----------------------------------------- */
 
 .ficha-container {
   max-width: 860px;
-  margin: 16px auto;
-  padding: clamp(14px, 3vw, 28px);
-  background: linear-gradient(180deg, rgba(38, 32, 26, 0.92), rgba(26, 22, 18, 0.94));
-  border: 1px solid rgba(224, 168, 60, 0.16);
-  border-radius: 20px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  color: var(--sr-text);
+  margin: 18px auto;
+  padding: clamp(16px, 3.5vw, 34px);
+  /* La hoja de cuadros: retícula de 5 mm impresa en el papel. */
+  background-color: var(--sr-papel);
+  background-image:
+    linear-gradient(to right, rgba(185, 198, 214, 0.5) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(185, 198, 214, 0.5) 1px, transparent 1px);
+  background-size: 19px 19px;
+  background-position: -1px -1px;
+  border: 1px solid var(--sr-borde);
+  border-radius: 14px;
+  box-shadow: var(--sr-sombra-ficha);
+  color: var(--sr-tinta);
   box-sizing: border-box;
   width: 100%;
   overflow-x: hidden;
 }
 
 .ficha-container--wide {
-  /* Antes era 98vw, lo que hacía que el main desbordara el wrapper
-     de 1280px de la app. Ahora toma como máximo el 100% del padre
-     (que en la app de escritorio es ~1248px) y nunca excede 98vw. */
-  max-width: min(98vw, 100%);
+  max-width: min(98vw, 1140px);
   width: 100%;
 }
 
@@ -297,97 +289,109 @@ a:hover {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin: 1.5rem 0 0.5rem;
+  margin: 0.5rem 0 0;
 }
 
 .logo-img {
-  max-width: min(320px, 72vw);
+  max-width: min(280px, 66vw);
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 12px 32px rgba(224, 168, 60, 0.25));
-  animation: sr-fade-up 0.55s ease both;
 }
 
 .logo-img--small {
-  max-width: 150px;
+  max-width: 140px;
 }
 
 .logo-img--strom {
   max-width: min(520px, 90vw);
-  border-radius: 16px;
-  border: 1px solid rgba(224, 168, 60, 0.35);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  border-radius: 14px;
+  border: 1px solid var(--sr-borde);
 }
 
 .ficha-title {
-  font-weight: 900;
-  font-size: clamp(1.35rem, 4.5vw, 1.9rem);
-  color: var(--sr-gold-soft);
-  text-align: center;
-  letter-spacing: 0.04em;
-  margin: 0.6rem 0 1.5rem;
-  position: relative;
-}
-
-.ficha-title::after {
-  content: "";
-  display: block;
-  width: 130px;
-  height: 2px;
-  margin: 12px auto 0;
-  background: linear-gradient(90deg, transparent, var(--sr-gold), transparent);
-}
-
-/* --- Combos del generador (con número de paso) ---------------------------- */
-
-.ficha-select-group {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  margin: 22px 0 14px;
-  padding: 20px 12px 14px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid var(--sr-border);
-  border-radius: 14px;
-}
-
-.ficha-select-group::before {
-  content: attr(data-paso) " · " attr(data-nombre);
-  position: absolute;
-  top: -11px;
-  left: 14px;
-  font-family: "Cinzel", serif;
-  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--sr-gold);
-  background: var(--sr-bg);
-  padding: 2px 10px;
-  border: 1px solid var(--sr-border-gold);
-  border-radius: 999px;
+  font-size: clamp(1.25rem, 4vw, 1.7rem);
+  color: var(--sr-tinta);
+  text-align: left;
+  letter-spacing: 0.02em;
+  margin: 1.4rem 0 1.1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--sr-borde);
 }
 
-/* Entrada escalonada de los pasos */
+/* --- Pasos del formulario ------------------------------------------------ */
+/* Cada paso: etiqueta en el margen izquierdo + caja de respuesta. */
+
 .ficha-select-group {
-  animation: sr-fade-up 0.4s ease both;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 22px;
+  padding: 0 0 18px;
+  border-bottom: 1px dashed rgba(27, 43, 74, 0.18);
 }
 
-.ficha-select-group:nth-of-type(1) {
-  animation-delay: 0.03s;
+.ficha-select-group:last-of-type {
+  border-bottom: none;
 }
 
-.ficha-select-group:nth-of-type(2) {
-  animation-delay: 0.1s;
+.ficha-paso {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
-.ficha-select-group:nth-of-type(3) {
-  animation-delay: 0.17s;
+.ficha-paso-num {
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  color: var(--sr-rojo);
+  min-width: 1.4em;
 }
 
-.ficha-select-group:nth-of-type(4) {
-  animation-delay: 0.24s;
+.ficha-paso-nombre {
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--sr-grafito);
+}
+
+.ficha-campo {
+  min-width: 0;
+}
+
+.ficha-campo-sub {
+  margin: 7px 0 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--sr-grafito);
+}
+
+.ficha-campo-sub b {
+  font-weight: 700;
+  color: var(--sr-tinta);
+}
+
+@media (min-width: 620px) {
+  .ficha-select-group {
+    grid-template-columns: 92px 1fr;
+    column-gap: 18px;
+    align-items: start;
+  }
+
+  .ficha-paso {
+    display: block;
+    padding-top: 12px;
+  }
+
+  .ficha-paso-num {
+    display: block;
+    margin-bottom: 2px;
+  }
 }
 
 .ficha-combo-row {
@@ -396,128 +400,122 @@ a:hover {
   align-items: center;
   gap: 10px;
   width: 100%;
-  max-width: 480px;
-  justify-content: center;
-  margin: 0 auto;
+  max-width: 560px;
+  margin: 0;
 }
 
-/* Botón dado circular */
+/* Botón de dado: casilla de formulario con un dado dibujado. */
 .ficha-dado-btn {
-  font-size: 1.15rem;
-  border-radius: 50%;
-  border: 1px solid var(--sr-border-gold);
-  background: radial-gradient(circle at 30% 25%, rgba(224, 168, 60, 0.3), rgba(224, 168, 60, 0.08));
-  color: var(--sr-gold-soft);
+  font-size: 1.1rem;
+  border-radius: 2px;
+  border: 1.5px solid var(--sr-borde-fuerte);
+  background: var(--sr-ficha);
+  color: var(--sr-tinta);
   cursor: pointer;
   transition:
-    transform 0.15s ease,
-    filter 0.15s ease;
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.16s ease;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
   vertical-align: middle;
   aspect-ratio: 1 / 1;
-  min-width: 2.6em;
-  min-height: 2.6em;
+  min-width: 2.7em;
+  min-height: 2.7em;
   padding: 0;
   flex-shrink: 0;
 }
 
 .ficha-dado-btn:hover:not(:disabled) {
-  filter: brightness(1.25);
-  transform: rotate(12deg) scale(1.05);
+  background: var(--sr-tinta);
+  border-color: var(--sr-tinta);
+  color: var(--sr-ficha);
+  transform: rotate(-6deg);
 }
 
 .ficha-dado-btn:active:not(:disabled) {
-  transform: scale(0.92);
+  transform: rotate(4deg) scale(0.94);
 }
 
 .ficha-dado-btn:disabled {
-  opacity: 0.35;
-  filter: grayscale(0.7);
+  opacity: 0.32;
   cursor: not-allowed;
 }
 
-/* Select (MUI Select con className propio) */
+.ficha-dado-btn .MuiSvgIcon-root {
+  font-size: 1.25rem;
+}
+
+/* Select: caja de respuesta rellenada a bolígrafo. */
 .ficha-select {
   flex: 1 1 auto;
   min-width: 0;
-  font-weight: 600;
-  border-radius: 10px !important;
+  border-radius: 2px !important;
 }
 
 .ficha-select .MuiSelect-select {
-  text-align: center;
-  text-align-last: center;
-  padding-top: 11px;
-  padding-bottom: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  text-align: left;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  font-family: "Kalam", "Karla", cursive;
+  font-size: 1.1rem;
+  color: var(--sr-tinta);
+}
+
+.ficha-select .MuiSelect-select em {
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-size: 0.9rem;
+  color: var(--sr-grafito-claro);
 }
 
 .ficha-select .MuiSelect-icon {
   right: 8px;
+  color: var(--sr-grafito);
 }
 
-/* Estados coloreados (misma semántica que la leyenda de dados) */
-.ficha-select.seleccion-raza {
-  background: rgba(116, 169, 216, 0.08);
-}
-
-.ficha-select.seleccion-raza .MuiOutlinedInput-notchedOutline {
-  border-color: var(--dado-raza) !important;
-}
-
+/* Estados: el valor escrito lleva el tinte de su origen. */
 .ficha-select.seleccion-raza .MuiSelect-select {
   color: var(--dado-raza);
-}
-
-.ficha-select.seleccion-clase {
-  background: rgba(143, 191, 119, 0.08);
-}
-
-.ficha-select.seleccion-clase .MuiOutlinedInput-notchedOutline {
-  border-color: var(--dado-clase) !important;
 }
 
 .ficha-select.seleccion-clase .MuiSelect-select {
   color: var(--dado-clase);
 }
 
-.ficha-select.seleccion-nacion {
-  background: rgba(232, 176, 75, 0.08);
-}
-
-.ficha-select.seleccion-nacion .MuiOutlinedInput-notchedOutline {
-  border-color: var(--dado-nacion) !important;
-}
-
 .ficha-select.seleccion-nacion .MuiSelect-select {
   color: var(--dado-nacion);
 }
 
+.ficha-select.seleccion-raza .MuiOutlinedInput-notchedOutline,
+.ficha-select.seleccion-clase .MuiOutlinedInput-notchedOutline,
+.ficha-select.seleccion-nacion .MuiOutlinedInput-notchedOutline {
+  border-color: var(--sr-borde-fuerte) !important;
+}
+
 /* Input numérico pequeño junto a los combos */
 .combo-mini-input {
-  width: 3.6em;
+  width: 3.8em;
   text-align: center;
   font-size: 1rem;
-  font-family: inherit;
+  font-family: "Kalam", "Karla", cursive;
   padding: 9px 4px;
-  border-radius: 10px;
-  border: 1px solid var(--sr-border);
-  background: rgba(0, 0, 0, 0.3);
-  color: var(--sr-text);
-  transition: border-color 0.2s ease;
+  border-radius: 2px;
+  border: 1px solid var(--sr-borde);
+  background: var(--sr-ficha-2);
+  color: var(--sr-tinta);
+  transition: border-color 0.18s ease;
 }
 
 .combo-mini-input::placeholder {
-  color: var(--sr-text-mute);
+  color: var(--sr-grafito-claro);
+  font-family: "Karla", "Segoe UI", sans-serif;
 }
 
 .combo-mini-input:focus {
   outline: none;
-  border-color: var(--sr-gold);
+  border-color: var(--sr-tinta);
 }
 
 .combo-mini-input:disabled {
@@ -536,24 +534,23 @@ input[type="number"]::-webkit-inner-spin-button {
   margin: 0;
 }
 
-/* --- "Dados que debe tirar el jugador" ------------------------------------ */
+/* --- Dados que debe tirar el jugador ------------------------------------- */
 
 .ficha-resultado {
   margin-top: 26px;
-  background: linear-gradient(180deg, rgba(38, 32, 26, 0.85), rgba(26, 22, 18, 0.85));
-  border: 1px solid var(--sr-border-gold);
-  border-radius: 16px;
-  padding: clamp(12px, 3vw, 20px);
-  animation: sr-fade-up 0.45s ease both;
+  padding: clamp(14px, 3vw, 22px);
+  background: var(--sr-ficha-2);
+  border: 1px solid var(--sr-borde);
+  border-radius: 14px;
 }
 
 .ficha-resultado-title {
-  font-family: "Cinzel", serif;
+  font-family: "Karla", "Segoe UI", sans-serif;
   font-weight: 700;
-  font-size: 1.02rem;
-  color: var(--sr-gold-soft);
-  text-align: center;
-  letter-spacing: 0.03em;
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sr-grafito);
   margin: 0 0 14px;
 }
 
@@ -563,25 +560,20 @@ input[type="number"]::-webkit-inner-spin-button {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
 }
 
 .ficha-resultado-item {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.28);
-  border: 1px solid var(--sr-border);
-  transition:
-    border-color 0.15s ease,
-    transform 0.12s ease;
+  gap: 6px 12px;
+  padding: 9px 4px;
+  border-bottom: 1px solid rgba(27, 43, 74, 0.1);
 }
 
-.ficha-resultado-item:hover {
-  border-color: rgba(224, 168, 60, 0.3);
+.ficha-resultado-item:last-child {
+  border-bottom: none;
 }
 
 .ficha-resultado-title,
@@ -589,47 +581,195 @@ input[type="number"]::-webkit-inner-spin-button {
 .ficha-resultado-item,
 .ficha-resultado-carac,
 .ficha-resultado-dado {
-  font-size: 1.02em;
+  font-size: 1rem;
 }
 
 .ficha-resultado-carac {
-  font-family: "Cinzel", serif;
+  font-family: "Karla", "Segoe UI", sans-serif;
   font-weight: 700;
-  font-size: 0.92rem;
-  letter-spacing: 0.02em;
-  color: var(--sr-text);
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sr-tinta);
+  min-width: 8.5em;
 }
 
 .ficha-resultado-dado {
-  flex: 1 1 auto;
+  flex: 1 1 160px;
   min-width: 0;
-  color: var(--sr-text-dim);
+  color: var(--sr-grafito);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   word-break: break-word;
 }
 
 .ficha-resultado-input,
 .ficha-resultado-input-grande {
   text-align: center;
-  font-size: 1.05rem;
-  font-family: inherit;
-  padding: 8px 6px;
-  width: 58px;
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid var(--sr-border);
-  border-radius: 10px;
-  color: var(--sr-text);
-  transition: border-color 0.2s ease;
+  font-size: 1.15rem;
+  font-family: "Kalam", "Karla", cursive;
+  padding: 7px 6px;
+  width: 62px;
+  background: var(--sr-ficha);
+  border: none;
+  border-bottom: 1.5px solid var(--sr-borde-fuerte);
+  border-radius: 0;
+  color: var(--sr-tinta);
+  transition: border-color 0.18s ease;
+  /* Los contadores del navegador estropean la tinta: la casilla es de un
+     cuaderno, no un control de formulario. */
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.ficha-resultado-input::-webkit-outer-spin-button,
+.ficha-resultado-input::-webkit-inner-spin-button,
+.ficha-resultado-input-grande::-webkit-outer-spin-button,
+.ficha-resultado-input-grande::-webkit-inner-spin-button {
+  appearance: none;
+  margin: 0;
 }
 
 .ficha-resultado-input:focus,
 .ficha-resultado-input-grande:focus {
   outline: none;
-  border-color: var(--sr-gold);
+  border-bottom-color: var(--sr-rojo);
+}
+
+.ficha-resultado-input::placeholder {
+  color: var(--sr-grafito-claro);
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-size: 0.8rem;
 }
 
 .ficha-resultado-input-grande {
   margin-left: auto;
+}
+
+/* El momento firma: la tirada entra como tinta que se escribe. */
+.ficha-resultado-input.es-tinta {
+  animation: sr-tinta 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes sr-tinta {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    filter: blur(2px);
+  }
+  60% {
+    opacity: 1;
+    filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+    filter: blur(0);
+  }
+}
+
+/* Corrección visible: el valor original queda medio borrado con corrector
+   (white-out) y tachado en rojo, y el corregido se escribe encima con el
+   mismo bolígrafo rojo, como en una ficha corregida a mano. */
+
+/* La casilla de tirada y su corrección se componen en la misma caja: el
+   original y el valor corregido se escriben uno sobre otro, no uno al lado
+   del otro. La caja de la corrección replica el recuadro del input (sus
+   mismos márgenes de texto), así que ambos números comparten el mismo
+   centro y el corregido cae justo encima del tachado. */
+.ficha-tirada-zona {
+  position: relative;
+  display: inline-block;
+  margin-left: auto;
+}
+
+.ficha-tirada-anim {
+  position: relative;
+  z-index: 2;
+  display: block;
+}
+
+/* La corrección se superpone a la casilla: por debajo, la tinta original
+   con su tachón; por encima, el papel del corrector. */
+.ficha-correccion {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  pointer-events: none;
+}
+
+/* El original: la tinta del jugador, desplazada a la izquierda para que el
+   número corregido se escriba encima de su último dígito, que es el que
+   el corrector borra. */
+.ficha-correccion-original {
+  display: inline-block;
+  transform: translateX(-10px);
+  font-family: "Kalam", "Karla", cursive;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  color: var(--sr-tinta);
+  white-space: nowrap;
+}
+
+/* El tachón: el bolígrafo rojo cruza el número original entero. */
+.ficha-correccion-original::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: -3px;
+  right: -3px;
+  top: 34%;
+  height: 2px;
+  background: var(--sr-rojo);
+  transform-origin: left center;
+  animation: sr-tachado 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* El corrector: el parche de corrector que borra la tinta donde se va a
+   reescribir. Cubre la parte derecha del número original y deja la
+   izquierda a la vista, para que se entienda qué se escribió antes. Va
+   por encima del tachón: el tramo de tachón que queda bajo el corrector
+   se apaga, como una corrección real. */
+.ficha-correccion-original::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 44%;
+  right: -3px;
+  z-index: 3;
+  background: rgba(251, 250, 246, 0.86);
+  border-radius: 3px 5px 2px 4px;
+}
+
+@keyframes sr-tachado {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* El input corregido: su número se escribe en rojo y encima del tachón.
+   El papel se vuelve transparente para que se vea la tinta tachada
+   debajo, con un halo del color del papel que despega la tinta nueva. */
+.ficha-resultado-input.es-corregida {
+  position: relative;
+  z-index: 2;
+  color: var(--sr-rojo);
+  font-weight: 700;
+  background: transparent;
+  border-bottom-color: var(--sr-rojo);
+  text-shadow:
+    0 0 2px var(--sr-ficha),
+    0 0 2px var(--sr-ficha),
+    0 0 4px var(--sr-ficha);
 }
 
 /* Colores por origen del desglose */
@@ -654,33 +794,32 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .dado-sep {
-  color: rgba(233, 224, 208, 0.35);
+  color: var(--sr-grafito-claro);
   margin: 0 4px;
 }
 
 /* Leyenda de colores */
 .ficha-dados-legend {
-  margin: 14px 0 6px;
+  margin: 16px 0 6px;
   display: flex;
-  gap: 8px 14px;
+  gap: 6px 16px;
   align-items: center;
-  justify-content: center;
-  text-align: center;
+  justify-content: flex-start;
+  text-align: left;
   flex-wrap: wrap;
-  font-size: 0.9rem;
-  color: var(--sr-text-dim);
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px dashed var(--sr-border-gold);
-  border-radius: 10px;
-  padding: 8px 12px;
+  font-size: 0.82rem;
+  color: var(--sr-grafito);
+  padding: 8px 0 0;
+  border-top: 1px solid rgba(27, 43, 74, 0.12);
 }
 
 .ficha-dados-legend b {
-  font-family: "Cinzel", serif;
-  color: var(--sr-gold);
-  font-size: 0.82rem;
-  letter-spacing: 0.06em;
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+  color: var(--sr-grafito);
 }
 
 .ficha-dados-legend-items {
@@ -688,22 +827,21 @@ input[type="number"]::-webkit-inner-spin-button {
   gap: 8px 14px;
   align-items: center;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
 }
 
 .legend-item {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: var(--sr-text-dim);
+  gap: 6px;
+  color: var(--sr-grafito);
 }
 
 .legend-dot {
   display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
 }
 
 .legend-dot.dado-raza {
@@ -725,123 +863,116 @@ input[type="number"]::-webkit-inner-spin-button {
 /* Checkbox "Dados min. 2" */
 .ficha-dadosmin2-group {
   display: flex;
-  justify-content: center;
-  margin: 12px 0 4px;
+  justify-content: flex-start;
+  margin: 14px 0 4px;
 }
 
 .ficha-dadosmin-label {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--sr-text-dim);
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--sr-border);
-  padding: 8px 16px;
-  border-radius: 999px;
+  font-size: 0.9rem;
+  color: var(--sr-grafito);
+  border-bottom: 1px solid var(--sr-borde);
+  padding: 4px 2px 6px;
   cursor: pointer;
   user-select: none;
 }
 
 .ficha-dadosmin-checkbox {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--sr-gold);
+  width: 17px;
+  height: 17px;
+  accent-color: var(--sr-rojo);
   cursor: pointer;
 }
 
-/* Acciones: barra sticky sobre la navegación inferior en móvil */
+/* Acciones: la barra de botones se mantiene pegada en móvil */
 .ficha-botones-group {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 14px 0 6px;
+  margin: 18px 0 6px;
   align-items: stretch;
   justify-content: center;
-  position: sticky;
-  bottom: calc(74px + env(safe-area-inset-bottom));
-  z-index: 30;
-  background: rgba(30, 26, 23, 0.95);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(224, 168, 60, 0.25);
-  border-radius: 14px;
-  padding: 10px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.ficha-calcular-btn,
+.ficha-habilidades-btn {
+  margin: 0;
+  padding: 13px 20px;
+  min-height: 48px;
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: 0.9rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.16s ease;
+}
+
+.ficha-calcular-btn {
+  background: var(--sr-ficha);
+  color: var(--sr-tinta);
+  border: 1.5px solid var(--sr-tinta);
+}
+
+.ficha-habilidades-btn {
+  background: var(--sr-tinta);
+  color: var(--sr-ficha);
+  border: 1.5px solid var(--sr-tinta);
+}
+
+.ficha-calcular-btn:hover:not(:disabled),
+.ficha-habilidades-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.ficha-calcular-btn:hover:not(:disabled) {
+  background: var(--sr-tinta);
+  color: var(--sr-ficha);
+}
+
+.ficha-habilidades-btn:hover:not(:disabled) {
+  background: #12203a;
+}
+
+.ficha-calcular-btn:active:not(:disabled),
+.ficha-habilidades-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.ficha-calcular-btn:disabled,
+.ficha-habilidades-btn:disabled {
+  background: transparent;
+  color: var(--sr-grafito-claro);
+  border-color: rgba(27, 43, 74, 0.16);
+  cursor: not-allowed;
 }
 
 @media (min-width: 600px) {
   .ficha-botones-group {
     flex-direction: row;
     align-items: center;
-    justify-content: center;
-    bottom: 12px;
+    justify-content: flex-start;
   }
 }
 
-.ficha-calcular-btn,
-.ficha-habilidades-btn {
-  margin: 0;
-  padding: 12px 22px;
-  min-height: 46px;
-  font-family: "Cinzel", serif;
-  font-weight: 700;
-  font-size: 0.95rem;
-  letter-spacing: 0.03em;
-  border-radius: 12px;
-  color: #17140f;
-  border: none;
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    filter 0.15s ease;
-}
-
-.ficha-calcular-btn {
-  background: linear-gradient(180deg, #eabb55 0%, #d99a2c 100%);
-  box-shadow:
-    0 6px 18px rgba(224, 168, 60, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-.ficha-habilidades-btn {
-  background: linear-gradient(180deg, #93bd7a 0%, #6f9e57 100%);
-  box-shadow:
-    0 6px 18px rgba(122, 158, 99, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
-.ficha-calcular-btn:hover:not(:disabled),
-.ficha-habilidades-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(1.07);
-}
-
-.ficha-calcular-btn:active:not(:disabled),
-.ficha-habilidades-btn:active:not(:disabled) {
-  transform: translateY(0);
-  filter: brightness(0.96);
-}
-
-.ficha-calcular-btn:disabled,
-.ficha-habilidades-btn:disabled {
-  background: #3a332b;
-  color: #8a7f6c;
-  box-shadow: none;
-  cursor: not-allowed;
-}
-
-/* Info adicional de dados (amarillo) */
+/* Info adicional de dados */
 .ficha-resultado-info {
-  background: linear-gradient(90deg, rgba(224, 168, 60, 0.16) 0%, rgba(201, 111, 59, 0.16) 100%);
-  border: 1px solid rgba(224, 168, 60, 0.5);
-  padding: 0.9rem 1rem;
-  border-radius: 12px;
+  background: rgba(192, 69, 59, 0.08);
+  border: 1px solid rgba(192, 69, 59, 0.35);
+  padding: 0.85rem 1rem;
+  border-radius: 2px;
   margin: 1rem 0 0;
-  font-weight: 700;
-  color: #f5d9a2;
-  font-size: 1.02em;
+  font-weight: 600;
+  color: var(--sr-tinta);
+  font-size: 0.95rem;
   display: flex;
   align-items: center;
   gap: 0.5em;
@@ -850,11 +981,11 @@ input[type="number"]::-webkit-inner-spin-button {
 /* Aviso de estado (tab vacía / cargando / error) */
 .ficha-tab-empty {
   margin-top: 14px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px dashed var(--sr-border-gold);
-  border-radius: 12px;
-  padding: 20px 16px;
-  color: var(--sr-text-dim);
+  background: var(--sr-ficha-2);
+  border: 1px dashed var(--sr-borde-fuerte);
+  border-radius: 2px;
+  padding: 22px 16px;
+  color: var(--sr-grafito);
   text-align: center;
   font-style: italic;
 }
@@ -863,12 +994,10 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .raza-card {
   margin: 1.4rem 0;
-  background: linear-gradient(180deg, #221d18 0%, #1b1713 100%);
-  border-radius: 16px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(224, 168, 60, 0.16);
+  background: var(--sr-ficha-2);
+  border-radius: 14px;
+  border: 1px solid var(--sr-borde);
   overflow: hidden;
-  animation: sr-fade-up 0.45s ease both;
 }
 
 .raza-content {
@@ -890,8 +1019,8 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .raza-card-toggle {
   flex-shrink: 0;
-  color: var(--sr-gold);
-  border: 1px solid var(--sr-border-gold);
+  color: var(--sr-tinta);
+  border: 1px solid var(--sr-borde);
   border-radius: 50%;
   transition: transform 0.25s ease;
 }
@@ -913,25 +1042,26 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .raza-title {
-  color: var(--sr-gold);
-  font-size: clamp(1.15rem, 3.5vw, 1.5rem);
+  color: var(--sr-tinta);
+  font-size: clamp(1.1rem, 3.5vw, 1.4rem);
   font-weight: 700;
   margin: 0 0 0.9rem;
   line-height: 1.3;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 .raza-description {
-  color: var(--sr-text);
+  color: var(--sr-tinta);
   font-size: 1rem;
-  line-height: 1.6;
+  line-height: 1.65;
   margin: 0 0 1rem 0;
+  max-width: 70ch;
 }
 
 .raza-divider {
   border: none;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(224, 168, 60, 0.4), transparent);
+  background: rgba(27, 43, 74, 0.14);
   margin: 1.2rem 0;
 }
 
@@ -951,11 +1081,11 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .raza-section-title {
-  color: var(--sr-gold-soft);
-  font-family: "Cinzel", serif;
-  font-size: 0.98rem;
+  color: var(--sr-grafito);
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-size: 0.76rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   margin: 0 0 0.6rem 0;
   line-height: 1.5;
@@ -972,9 +1102,9 @@ input[type="number"]::-webkit-inner-spin-button {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 0.35rem 0;
-  min-height: 32px;
-  border-bottom: 1px dashed rgba(233, 224, 208, 0.07);
+  padding: 0.4rem 0;
+  min-height: 34px;
+  border-bottom: 1px solid rgba(27, 43, 74, 0.09);
 }
 
 .raza-list-item:last-child {
@@ -983,63 +1113,70 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .raza-characteristic-name {
   font-weight: 600;
-  color: var(--sr-text);
+  color: var(--sr-tinta);
   min-width: 0;
 }
 
 .raza-bonus-name {
-  color: var(--sr-text);
+  color: var(--sr-tinta);
   min-width: 0;
 }
 
 .raza-bonus-hint {
   margin: 0.4rem 0 0.7rem;
   padding: 0.6rem 0.8rem;
-  border-left: 4px solid var(--sr-copper);
-  border-radius: 8px;
-  background: rgba(201, 111, 59, 0.12);
-  color: #eebc97;
+  border: 1px solid rgba(192, 69, 59, 0.32);
+  border-radius: 2px;
+  background: rgba(192, 69, 59, 0.07);
+  color: var(--sr-tinta);
   font-size: 0.88rem;
   font-weight: 600;
   line-height: 1.45;
 }
 
-/* Chips de valores */
+/* Chips de valores: se leen como etiquetas impresas con la cifra escrita. */
 .raza-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  font-size: 0.8rem;
+  min-height: 26px;
+  padding: 1px 10px;
+  border-radius: 4px;
+  font-size: 0.86rem;
   font-weight: 700;
-  color: #fff;
-  min-width: 52px;
+  color: var(--sr-tinta);
+  min-width: 46px;
   text-align: center;
   flex-shrink: 0;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--sr-borde);
+  background: var(--sr-ficha);
+  font-variant-numeric: tabular-nums;
+  border-radius: 2px;
 }
 
 .raza-chip-secondary {
-  background: linear-gradient(180deg, #b8477a 0%, #96336a 100%);
+  border-color: rgba(79, 107, 58, 0.5);
+  background: rgba(79, 107, 58, 0.1);
 }
 
 .raza-chip-success {
-  background: linear-gradient(180deg, #6d9e55 0%, #55843f 100%);
+  border-color: rgba(27, 43, 74, 0.32);
+  background: rgba(27, 43, 74, 0.07);
 }
 
 .raza-chip-warning {
-  background: linear-gradient(180deg, #d9903b 0%, #b9741f 100%);
+  border-color: rgba(138, 95, 29, 0.5);
+  background: rgba(138, 95, 29, 0.1);
 }
 
 .raza-chip-mental {
-  background: linear-gradient(180deg, #4d90b8 0%, #3a7499 100%);
+  border-color: rgba(27, 43, 74, 0.32);
+  background: rgba(27, 43, 74, 0.07);
 }
 
 .raza-chip-pv {
-  background: linear-gradient(180deg, #e0a83c 0%, #c96f3b 100%);
-  color: #17140f;
+  border-color: rgba(192, 69, 59, 0.5);
+  background: rgba(192, 69, 59, 0.1);
 }
 
 .bonificacion-chip {
@@ -1051,11 +1188,10 @@ input[type="number"]::-webkit-inner-spin-button {
   display: flex;
   gap: 1rem;
   flex-direction: column;
-  background: linear-gradient(90deg, rgba(224, 168, 60, 0.14) 0%, rgba(201, 111, 59, 0.14) 100%);
-  border: 1px solid rgba(224, 168, 60, 0.4);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: var(--sr-ficha);
+  border: 1px solid var(--sr-borde);
   padding: 1rem 1.2rem;
-  border-radius: 12px;
+  border-radius: 2px;
   margin-top: 1rem;
 }
 
@@ -1074,33 +1210,34 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .raza-info-label {
-  color: var(--sr-gold);
-  font-family: "Cinzel", serif;
-  font-size: 0.72rem;
+  color: var(--sr-grafito);
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
 }
 
 .raza-info-value {
-  color: var(--sr-text);
+  color: var(--sr-tinta);
   font-size: 1rem;
   line-height: 1.5;
 }
 
 .raza-notes {
-  background-color: rgba(0, 0, 0, 0.28);
-  border-radius: 10px;
+  background-color: var(--sr-ficha);
+  border-radius: 2px;
   padding: 1rem;
-  border: 1px dashed rgba(233, 224, 208, 0.18);
+  border: 1px dashed var(--sr-borde-fuerte);
 }
 
 .raza-notes-text {
-  color: var(--sr-text-dim);
-  font-size: 0.9rem;
+  color: var(--sr-grafito);
+  font-size: 0.92rem;
   font-style: italic;
-  line-height: 1.5;
+  line-height: 1.6;
   margin: 0;
+  max-width: 70ch;
 }
 
 /* --- Sección "STROM" ------------------------------------------------------ */
@@ -1108,13 +1245,9 @@ input[type="number"]::-webkit-inner-spin-button {
 .strom-section {
   margin-top: 14px;
   padding: clamp(20px, 4vw, 32px);
-  background:
-    radial-gradient(600px 240px at 80% 0%, rgba(201, 111, 59, 0.16), transparent 70%),
-    linear-gradient(135deg, #241e18 0%, #1a1612 100%);
-  border: 1px solid rgba(201, 111, 59, 0.35);
-  border-radius: 16px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
-  animation: sr-fade-up 0.45s ease both;
+  background: var(--sr-ficha-2);
+  border: 1px solid var(--sr-borde);
+  border-radius: 14px;
 }
 
 .strom-grid {
@@ -1124,61 +1257,65 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .strom-info {
-  text-align: center;
+  text-align: left;
 }
 
 .strom-title {
   margin-top: 0;
-  font-size: clamp(1.3rem, 4vw, 1.7rem);
-  letter-spacing: 0.03em;
-  color: var(--sr-gold-soft);
+  font-size: clamp(1.25rem, 4vw, 1.6rem);
+  letter-spacing: 0.02em;
+  color: var(--sr-tinta);
 }
 
 .strom-text {
   margin: 0 auto 1rem auto;
-  color: var(--sr-text-dim);
-  line-height: 1.65;
-  max-width: 36rem;
+  color: var(--sr-tinta);
+  line-height: 1.7;
+  max-width: 68ch;
 }
 
 .strom-actions {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   margin-top: 1.4rem;
 }
 
 .strom-button {
   display: inline-block;
   padding: 0.75rem 1.3rem;
-  border-radius: 12px;
-  font-family: "Cinzel", serif;
+  border-radius: 2px;
+  font-family: "Karla", "Segoe UI", sans-serif;
   font-weight: 700;
-  font-size: 0.95rem;
-  background: linear-gradient(180deg, #eabb55 0%, #d99a2c 100%);
-  color: #17140f;
+  font-size: 0.9rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--sr-tinta);
+  color: var(--sr-ficha);
   text-decoration: none;
-  box-shadow: 0 8px 22px rgba(224, 168, 60, 0.25);
   transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease;
+    background-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.16s ease;
 }
 
 .strom-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 30px rgba(224, 168, 60, 0.35);
+  background: #12203a;
+  transform: translateY(-1px);
   text-decoration: none;
-  color: #17140f;
+  color: var(--sr-ficha);
 }
 
 .strom-button--secondary {
-  background: linear-gradient(180deg, #d97f47 0%, #bd602c 100%);
-  box-shadow: 0 8px 22px rgba(201, 111, 59, 0.3);
+  background: transparent;
+  color: var(--sr-tinta);
+  border: 1.5px solid var(--sr-tinta);
 }
 
 .strom-button--secondary:hover {
-  box-shadow: 0 12px 30px rgba(201, 111, 59, 0.4);
+  background: var(--sr-tinta);
+  color: var(--sr-ficha);
 }
 
 .strom-media {
@@ -1190,11 +1327,10 @@ input[type="number"]::-webkit-inner-spin-button {
 .strom-image-card {
   width: 100%;
   max-width: 520px;
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
-  background: var(--sr-surface);
-  border: 1px solid rgba(224, 168, 60, 0.25);
+  background: var(--sr-ficha);
+  border: 1px solid var(--sr-borde);
 }
 
 .strom-image {
@@ -1207,8 +1343,8 @@ input[type="number"]::-webkit-inner-spin-button {
   display: block;
   padding: 12px 16px;
   font-size: 0.9rem;
-  color: var(--sr-text-dim);
-  background: var(--sr-surface);
+  color: var(--sr-grafito);
+  background: var(--sr-ficha);
 }
 
 @media (min-width: 900px) {
@@ -1245,7 +1381,7 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .compendio-tabs {
   margin-bottom: 12px;
-  border-bottom: 1px solid var(--sr-border);
+  border-bottom: 1px solid var(--sr-borde);
 }
 
 /* Barra superior de la pestaña PDF: título + acciones (abrir / descargar) */
@@ -1257,17 +1393,18 @@ input[type="number"]::-webkit-inner-spin-button {
   flex-wrap: wrap;
   margin-bottom: 12px;
   padding: 10px 14px;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--sr-border-gold);
-  border-radius: 12px;
+  background: var(--sr-ficha-2);
+  border: 1px solid var(--sr-borde);
+  border-radius: 2px;
 }
 
 .compendio-pdf-bar-title {
-  font-family: "Cinzel", serif;
-  font-size: 0.95rem;
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: var(--sr-gold);
-  letter-spacing: 0.04em;
+  color: var(--sr-tinta);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .compendio-tab-content {
@@ -1289,8 +1426,8 @@ input[type="number"]::-webkit-inner-spin-button {
   flex: 1;
   min-height: 420px;
   position: relative;
-  background: #1a1a1a;
-  border: 1px solid var(--sr-border);
+  background: #ffffff;
+  border: 1px solid var(--sr-borde);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -1318,29 +1455,30 @@ input[type="number"]::-webkit-inner-spin-button {
   gap: 1rem;
   padding: 2rem;
   text-align: center;
-  color: var(--sr-text-dim);
+  color: var(--sr-grafito);
   min-height: 320px;
 }
 
 .compendio-fallback-btn {
   display: inline-block;
   padding: 0.7rem 1.5rem;
-  background: linear-gradient(180deg, #eabb55 0%, #d99a2c 100%);
-  color: #17140f;
-  border-radius: 12px;
+  background: var(--sr-tinta);
+  color: var(--sr-ficha);
+  border-radius: 2px;
   text-decoration: none;
-  font-family: "Cinzel", serif;
+  font-family: "Karla", "Segoe UI", sans-serif;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 .compendio-fallback-btn:hover {
-  color: #17140f;
+  color: var(--sr-ficha);
   text-decoration: none;
-  filter: brightness(1.07);
+  background: #12203a;
 }
 
 /* --- Lista de éxitos: podio ----------------------------------------------- */
+/* El podio del cuaderno: tres entradas con su estampa, no un Despite. */
 
 .lista-exitos {
   margin-top: 14px;
@@ -1353,21 +1491,18 @@ input[type="number"]::-webkit-inner-spin-button {
 .lista-exitos-title {
   margin: 0;
   font-size: 1.25rem;
-  color: var(--sr-gold-soft);
+  color: var(--sr-tinta);
 }
 
 .lista-exitos-podio {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: flex-end;
-  gap: 40px;
-  padding: 40px 20px 80px;
-  min-height: 380px;
-  background:
-    radial-gradient(500px 200px at 50% 100%, rgba(224, 168, 60, 0.12), transparent 70%),
-    linear-gradient(180deg, #241f19 0%, #1a1612 100%);
-  border: 1px solid rgba(224, 168, 60, 0.2);
-  border-radius: 16px;
+  align-items: stretch;
+  gap: 16px;
+  padding: 18px 16px;
+  background: var(--sr-ficha-2);
+  border: 1px solid var(--sr-borde);
+  border-radius: 14px;
   position: relative;
 }
 
@@ -1375,148 +1510,79 @@ input[type="number"]::-webkit-inner-spin-button {
   width: 100%;
   max-width: 280px;
   justify-self: center;
-  background: linear-gradient(180deg, #262019 0%, #1d1915 100%);
-  border: 2px solid rgba(233, 224, 208, 0.15);
-  border-radius: 16px;
-  padding: 24px 20px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  background: var(--sr-ficha);
+  border: 1px solid var(--sr-borde);
+  border-radius: 12px;
+  padding: 18px 16px;
   position: relative;
-  transform-origin: center bottom;
-  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  min-height: 200px;
-  justify-content: flex-start;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease;
 }
 
 .lista-exitos-podio-card:hover {
-  transform: translateY(-6px) !important;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
-}
-
-.lista-exitos-podio-card::after {
-  content: "";
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: -36px;
-  height: 36px;
-  border-radius: 0 0 14px 14px;
-  background: linear-gradient(180deg, #3a332a 0%, #2a241d 100%);
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
+  transform: translateY(-2px);
+  border-color: var(--sr-borde-fuerte);
 }
 
 .lista-exitos-podio-medal {
-  font-size: 3.5rem;
-  margin-bottom: 16px;
-  animation: bounce 0.6s ease-in-out;
+  margin-bottom: 12px;
   line-height: 1;
 }
 
-.lista-exitos-podio-emoji {
-  display: inline-block;
-  filter: drop-shadow(0 4px 10px rgba(224, 168, 60, 0.4));
+/* Estampa de posición: círculo impreso con el número del puesto. */
+.lista-exitos-podio-sello {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid var(--sr-tinta);
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: 1.2rem;
+  color: var(--sr-tinta);
+  background: var(--sr-ficha);
 }
 
-@keyframes bounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-.lista-exitos-podio-card.puesto-1 {
-  grid-column: 2;
-  z-index: 3;
-  transform: translateY(-40px) scale(1.18);
-  border-color: var(--sr-gold);
-  border-width: 3px;
-  background: linear-gradient(135deg, #3a2f1b 0%, #2b2318 50%, #221d16 100%);
-  box-shadow: 0 24px 48px rgba(224, 168, 60, 0.22);
-  min-height: 280px;
-  padding: 28px 20px;
-}
-
-.lista-exitos-podio-card.puesto-1:hover {
-  transform: translateY(-46px) scale(1.18) !important;
-}
-
-.lista-exitos-podio-card.puesto-1::after {
-  height: 60px;
-  bottom: -60px;
-  background: linear-gradient(180deg, #8a6a22 0%, #6b501a 100%);
-  box-shadow: 0 14px 28px rgba(224, 168, 60, 0.3);
-}
-
-.lista-exitos-podio-card.puesto-2 {
-  grid-column: 1;
-  z-index: 2;
-  transform: translateY(-10px) scale(1.06);
-  border-color: rgba(201, 194, 180, 0.5);
-  background: linear-gradient(135deg, #2a2723 0%, #22201c 50%, #1d1a16 100%);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
-  min-height: 240px;
-}
-
-.lista-exitos-podio-card.puesto-2:hover {
-  transform: translateY(-16px) scale(1.06) !important;
-}
-
-.lista-exitos-podio-card.puesto-3 {
-  grid-column: 3;
-  z-index: 2;
-  transform: scale(0.95);
-  border-color: rgba(201, 111, 59, 0.6);
-  background: linear-gradient(135deg, #2e2218 0%, #251d15 50%, #1e1813 100%);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  min-height: 220px;
-}
-
-.lista-exitos-podio-card.puesto-3:hover {
-  transform: translateY(-4px) scale(0.95) !important;
+.lista-exitos-podio-card.puesto-1 .lista-exitos-podio-sello {
+  border-color: var(--sr-rojo);
+  color: var(--sr-rojo);
 }
 
 .lista-exitos-podio-etiqueta {
-  margin: 0 0 8px 0;
-  font-size: 0.72rem;
+  margin: 0 0 6px 0;
+  font-size: 0.7rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  font-weight: 900;
-  font-family: "Cinzel", serif;
-  color: var(--sr-text-mute);
+  font-weight: 700;
+  font-family: "Karla", "Segoe UI", sans-serif;
+  color: var(--sr-grafito);
 }
 
 .lista-exitos-podio-card.puesto-1 .lista-exitos-podio-etiqueta {
-  color: var(--sr-gold);
-}
-
-.lista-exitos-podio-card.puesto-2 .lista-exitos-podio-etiqueta {
-  color: #b3a68f;
-}
-
-.lista-exitos-podio-card.puesto-3 .lista-exitos-podio-etiqueta {
-  color: var(--sr-copper);
+  color: var(--sr-rojo);
 }
 
 .lista-exitos-podio-nombre {
-  margin: 0 0 6px 0;
-  font-family: "Cinzel", serif;
-  font-size: 1.2rem;
-  color: #f3ead9;
+  margin: 0 0 4px 0;
+  font-family: "Kalam", "Karla", cursive;
+  font-size: 1.25rem;
+  color: var(--sr-tinta);
   font-weight: 700;
   word-break: break-word;
   line-height: 1.3;
 }
 
 .lista-exitos-podio-jugador {
-  margin: 4px 0 0;
-  color: var(--sr-text-dim);
-  font-size: 0.95rem;
+  margin: 2px 0 0;
+  color: var(--sr-grafito);
+  font-size: 0.92rem;
   font-weight: 500;
 }
 
@@ -1526,8 +1592,8 @@ input[type="number"]::-webkit-inner-spin-button {
   align-items: center;
   gap: 12px;
   margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(233, 224, 208, 0.12);
+  padding-top: 10px;
+  border-top: 1px solid rgba(27, 43, 74, 0.12);
   width: 100%;
 }
 
@@ -1539,22 +1605,23 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .lista-exitos-podio-stat strong {
-  font-size: 1.35rem;
-  color: var(--sr-gold-soft);
-  font-weight: 900;
+  font-size: 1.3rem;
+  color: var(--sr-tinta);
+  font-weight: 700;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .lista-exitos-podio-stat small {
-  font-size: 0.7rem;
-  color: var(--sr-text-mute);
+  font-size: 0.68rem;
+  color: var(--sr-grafito);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   font-weight: 600;
 }
 
 .lista-exitos-podio-separator {
-  color: rgba(233, 224, 208, 0.3);
+  color: var(--sr-grafito-claro);
   font-weight: 300;
 }
 
@@ -1563,24 +1630,12 @@ input[type="number"]::-webkit-inner-spin-button {
   .lista-exitos-podio {
     grid-template-columns: 1fr;
     align-items: center;
-    min-height: unset;
-    padding: 24px 16px;
-    gap: 44px;
+    padding: 18px 14px;
+    gap: 12px;
   }
 
   .lista-exitos-podio-card {
     max-width: 100%;
-    min-height: unset;
-    transform: none !important;
-    grid-column: auto !important;
-  }
-
-  .lista-exitos-podio-card:hover {
-    transform: translateY(-4px) !important;
-  }
-
-  .lista-exitos-podio-card::after {
-    display: none;
   }
 }
 
@@ -1588,9 +1643,9 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .lista-exitos-table-wrapper {
   overflow-x: auto;
-  border: 1px solid rgba(224, 168, 60, 0.2);
-  border-radius: 14px;
-  background: var(--sr-surface);
+  border: 1px solid var(--sr-borde);
+  border-radius: 12px;
+  background: var(--sr-ficha);
   -webkit-overflow-scrolling: touch;
 }
 
@@ -1602,42 +1657,36 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .lista-exitos-table th,
 .lista-exitos-table td {
-  border-bottom: 1px solid rgba(233, 224, 208, 0.08);
+  border-bottom: 1px solid rgba(27, 43, 74, 0.09);
   padding: 10px 10px;
   text-align: center;
-  font-size: 0.92rem;
-  color: var(--sr-text);
+  font-size: 0.9rem;
+  color: var(--sr-tinta);
   white-space: nowrap;
 }
 
 .lista-exitos-table th {
-  background: #262019;
-  font-family: "Cinzel", serif;
+  background: var(--sr-ficha-2);
+  font-family: "Karla", "Segoe UI", sans-serif;
   font-weight: 700;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--sr-gold);
+  color: var(--sr-grafito);
   position: sticky;
   top: 0;
 }
 
 .lista-exitos-table tbody tr:nth-child(even) {
-  background: rgba(0, 0, 0, 0.18);
+  background: rgba(27, 43, 74, 0.03);
 }
 
 .lista-exitos-table tbody tr:hover {
-  background: rgba(224, 168, 60, 0.08);
+  background: rgba(27, 43, 74, 0.06);
 }
 
 .lista-exitos-table tbody tr:last-child td {
   border-bottom: none;
-}
-
-/* --- Selects (legado: se conservan por si aparecen) ----------------------- */
-
-.ficha-select-group {
-  margin-bottom: 8px;
 }
 
 /* --- Fecha de actualización y GitHub -------------------------------------- */
@@ -1645,8 +1694,8 @@ input[type="number"]::-webkit-inner-spin-button {
 .fecha-actualizacion {
   text-align: center;
   margin-top: 2rem;
-  color: var(--sr-text-mute);
-  font-size: 0.92rem;
+  color: var(--sr-grafito);
+  font-size: 0.9rem;
 }
 
 .github-link-wrapper {
@@ -1660,19 +1709,19 @@ input[type="number"]::-webkit-inner-spin-button {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid var(--sr-border);
-  background: rgba(0, 0, 0, 0.25);
-  color: var(--sr-text-dim);
+  border: 1px solid var(--sr-borde);
+  background: var(--sr-ficha);
+  color: var(--sr-grafito);
   text-decoration: none;
   transition:
-    color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease;
+    color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
 }
 
 .github-link:hover {
-  color: var(--sr-gold);
-  border-color: var(--sr-border-gold);
+  color: var(--sr-tinta);
+  border-color: var(--sr-borde-fuerte);
   transform: translateY(-2px);
   text-decoration: none;
 }
@@ -1686,19 +1735,15 @@ input[type="number"]::-webkit-inner-spin-button {
 .app-footer {
   margin-top: 2.5rem;
   padding-top: 1.2rem;
-  border-top: 1px solid var(--sr-border);
+  border-top: 1px solid var(--sr-borde);
   text-align: center;
-  color: var(--sr-text-mute);
-  font-size: 0.9rem;
+  color: var(--sr-grafito);
+  font-size: 0.88rem;
 }
 
 .app-footer p {
   margin: 0;
 }
-
-/* --- Compendio: tabs (PDF | Hechizos) ------------------------------------- */
-/* Las reglas de .compendio-tab-panel / .compendio-tabs / .compendio-tab-content
-   viven arriba, junto al visor PDF. No duplicar aquí. */
 
 /* --- Hechizos: filtros y lista maestro-detalle ---------------------------- */
 
@@ -1805,8 +1850,8 @@ input[type="number"]::-webkit-inner-spin-button {
 .hechizos-lista {
   max-height: 60vh;
   overflow-y: auto;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid var(--sr-border);
+  background: var(--sr-ficha-2);
+  border: 1px solid var(--sr-borde);
   border-radius: 12px;
   padding: 0;
   margin: 0;
@@ -1821,8 +1866,9 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .hechizos-subheader {
-  background: #fafafa;
-  font-weight: 600;
+  background: var(--sr-ficha);
+  color: var(--sr-grafito);
+  font-weight: 700;
   position: sticky;
   top: 0;
   z-index: 1;
@@ -1854,7 +1900,7 @@ input[type="number"]::-webkit-inner-spin-button {
 .hechizos-empty {
   padding: 24px;
   text-align: center;
-  color: var(--sr-text-dim);
+  color: var(--sr-grafito);
 }
 
 /* Cabecera del diálogo de detalle (móvil) */
@@ -1869,48 +1915,48 @@ input[type="number"]::-webkit-inner-spin-button {
 /* --- Hechizos: chips de estado en la ficha de detalle --------------------- */
 
 .hechizo-chip {
-  font-weight: 600;
+  font-weight: 700;
   border: 1px solid currentColor;
 }
 
 .hechizo-chip-en {
-  background-color: rgba(224, 168, 60, 0.16) !important;
-  color: var(--sr-gold-soft) !important;
+  background-color: rgba(138, 95, 29, 0.12) !important;
+  color: #6d4a14 !important;
 }
 
 .hechizo-chip-mago {
-  background-color: rgba(160, 120, 220, 0.16) !important;
-  color: #c9b1f2 !important;
+  background-color: rgba(79, 107, 58, 0.12) !important;
+  color: #3b532a !important;
 }
 
 .hechizo-chip-sacerdote {
-  background-color: rgba(122, 158, 99, 0.16) !important;
-  color: #a8d18f !important;
+  background-color: rgba(27, 43, 74, 0.1) !important;
+  color: #1b2b4a !important;
 }
 
 .hechizo-chip-esfera {
-  background-color: rgba(111, 155, 179, 0.16) !important;
-  color: #9cc9de !important;
+  background-color: rgba(63, 108, 147, 0.12) !important;
+  color: #2f5273 !important;
 }
 
 .hechizo-chip-verificada {
-  background-color: rgba(77, 182, 172, 0.16) !important;
-  color: #7fd4c9 !important;
+  background-color: rgba(79, 107, 58, 0.12) !important;
+  color: #3b532a !important;
 }
 
 .hechizo-chip-pendiente {
-  background-color: rgba(217, 144, 59, 0.16) !important;
-  color: #f0b46a !important;
+  background-color: rgba(192, 69, 59, 0.1) !important;
+  color: #9c362e !important;
 }
 
 .hechizo-chip-reversible {
-  background-color: rgba(190, 120, 205, 0.16) !important;
-  color: #e0b3ea !important;
+  background-color: rgba(138, 95, 29, 0.12) !important;
+  color: #6d4a14 !important;
 }
 
 .hechizo-chip-fuente {
-  background-color: rgba(233, 224, 208, 0.08) !important;
-  color: var(--sr-text-dim) !important;
+  background-color: rgba(27, 43, 74, 0.06) !important;
+  color: var(--sr-grafito) !important;
   font-size: 0.72rem !important;
 }
 
@@ -1927,7 +1973,7 @@ input[type="number"]::-webkit-inner-spin-button {
   position: static !important;
   transform: none !important;
   font-size: 0.75rem;
-  color: var(--sr-text-dim);
+  color: var(--sr-grafito);
   margin-bottom: 4px;
   max-width: 100%;
   text-align: left;
@@ -1936,8 +1982,8 @@ input[type="number"]::-webkit-inner-spin-button {
 .hechizos-filtros .MuiTextField-root .MuiInputLabel-root.MuiInputLabel-shrink {
   position: static !important;
   transform: none !important;
-  color: var(--sr-gold);
-  font-weight: 600;
+  color: var(--sr-tinta);
+  font-weight: 700;
 }
 
 .hechizos-filtros .MuiTextField-root .MuiOutlinedInput-notchedOutline legend {
@@ -2030,20 +2076,19 @@ input[type="number"]::-webkit-inner-spin-button {
   }
 
   .lista-exitos-table tr {
-    background: var(--sr-surface);
-    border: 1px solid rgba(224, 168, 60, 0.2);
-    border-radius: 14px;
+    background: var(--sr-ficha);
+    border: 1px solid var(--sr-borde);
+    border-radius: 12px;
     margin-bottom: 12px;
     padding: 10px 14px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
   }
 
   .lista-exitos-table tbody tr:nth-child(even) {
-    background: var(--sr-surface);
+    background: var(--sr-ficha);
   }
 
   .lista-exitos-table tbody tr:hover {
-    background: var(--sr-surface);
+    background: var(--sr-ficha);
   }
 
   .lista-exitos-table td {
@@ -2054,7 +2099,7 @@ input[type="number"]::-webkit-inner-spin-button {
     text-align: right;
     white-space: normal;
     padding: 6px 0;
-    border-bottom: 1px dashed rgba(233, 224, 208, 0.08);
+    border-bottom: 1px dashed rgba(27, 43, 74, 0.1);
   }
 
   .lista-exitos-table td:last-child {
@@ -2063,38 +2108,26 @@ input[type="number"]::-webkit-inner-spin-button {
 
   .lista-exitos-table td::before {
     content: attr(data-label);
-    font-family: "Cinzel", serif;
-    font-size: 0.7rem;
+    font-family: "Karla", "Segoe UI", sans-serif;
+    font-size: 0.68rem;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: var(--sr-gold);
+    color: var(--sr-grafito);
     text-align: left;
     flex-shrink: 0;
   }
 }
 
-/* --- Animaciones compartidas ---------------------------------------------- */
-
-@keyframes sr-fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
+/* --- Movimiento ------------------------------------------------------------
+   Solo hay un momento orquestado: la tirada que entra como tinta.
+   Todo lo demás se mueve únicamente por hover/foco. */
 
 @media (prefers-reduced-motion: reduce) {
-  .raza-card,
-  .ficha-resultado,
-  .strom-section,
-  .logo-img {
+  .ficha-resultado-input.es-tinta {
     animation: none;
   }
-  .lista-exitos-podio-medal {
+  .ficha-correccion-original::after {
     animation: none;
   }
 }

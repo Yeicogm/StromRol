@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T19:35:00Z",
+  "title": "Design System: StromRol — La Ficha del Cuaderno",
+  "extensions": {
+    "colorMeta": {
+      "mesa": {
+        "role": "neutral",
+        "displayName": "Warm Table",
+        "canonical": "#e4e0d4",
+        "tonalRamp": ["#2a2722", "#3d3931", "#575046", "#726b5e", "#948c7c", "#b5ad9c", "#d2cabb", "#e4e0d4"]
+      },
+      "papel": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "#f3f1e9",
+        "tonalRamp": ["#22262e", "#353a44", "#4d5460", "#6a7180", "#8e95a2", "#b6bcc5", "#dcdfd9", "#f3f1e9"]
+      },
+      "ficha": {
+        "role": "neutral",
+        "displayName": "Raised Sheet",
+        "canonical": "#fbfaf6",
+        "tonalRamp": ["#23272f", "#363b45", "#4f5561", "#6d7482", "#9097a4", "#b9bfc9", "#e2e5e6", "#fbfaf6"]
+      },
+      "rejilla": {
+        "role": "neutral",
+        "displayName": "Rule Grid Blue",
+        "canonical": "#b9c6d6",
+        "tonalRamp": ["#1d2733", "#2f3d4c", "#45576b", "#5f7389", "#7f93a8", "#a3b4c5", "#c6d3df", "#e4ebf1"]
+      },
+      "tinta": {
+        "role": "primary",
+        "displayName": "Ballpoint Ink",
+        "canonical": "#1b2b4a",
+        "tonalRamp": ["#080e18", "#0f1727", "#162038", "#1b2b4a", "#3a4e72", "#6b7d9c", "#a6b2c6", "#e2e6ee"]
+      },
+      "grafito": {
+        "role": "secondary",
+        "displayName": "Graphite",
+        "canonical": "#5a5a55",
+        "tonalRamp": ["#141413", "#2b2b29", "#43433e", "#5a5a55", "#7a7a73", "#a3a39b", "#c9c9c1", "#eeeeea"]
+      },
+      "rojo": {
+        "role": "tertiary",
+        "displayName": "Correction Red",
+        "canonical": "#c0453b",
+        "tonalRamp": ["#3a100d", "#631815", "#95241f", "#c0453b", "#d36960", "#e29089", "#efb8b4", "#f7dcd9"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Sheet Title", "purpose": "The title of a printed sheet or block on the page." },
+      "headline": { "displayName": "Block Title", "purpose": "Titles of cards and info blocks." },
+      "title": { "displayName": "Field Label", "purpose": "Labels for form fields and card sub-headings." },
+      "body": { "displayName": "Printed Body", "purpose": "Prose, rule descriptions and table cells." },
+      "label": { "displayName": "Printed Caption", "purpose": "Small uppercase captions: table headers, step names, tab labels." },
+      "manuscrito": { "displayName": "Ballpoint Hand", "purpose": "Values the player wrote by hand, and struck originals." }
+    },
+    "shadows": [
+      {
+        "name": "sheet-lift",
+        "value": "0 1px 2px rgba(27, 43, 74, 0.06), 0 8px 24px rgba(27, 43, 74, 0.07)",
+        "purpose": "The sheet and cards lifting off the warm table. Ambient, ink-tinted, never black."
+      },
+      {
+        "name": "bar-lift",
+        "value": "0 1px 0 rgba(27, 43, 74, 0.1), 0 6px 18px rgba(27, 43, 74, 0.08)",
+        "purpose": "The fixed bottom navigation bar on mobile."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ink-write",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1) 0.42s",
+        "purpose": "A rolled value entering its box as ballpoint ink: clip-path reveal with a brief blur."
+      },
+      {
+        "name": "strike-draw",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1) 0.28s",
+        "purpose": "The red strike-through being drawn left to right over a corrected value."
+      },
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Default easing for hover, focus and border transitions."
+      }
+    ],
+    "breakpoints": [
+      { "name": "xs", "value": "450px" },
+      { "name": "sm", "value": "600px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "900px" },
+      { "name": "nav-switch", "value": "901px" },
+      { "name": "tab-compact", "value": "1100px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Roll Input",
+      "kind": "input",
+      "refersTo": "tirada-manuscrita",
+      "description": "The underlined box where the player writes the value they rolled.",
+      "html": "<input class=\"ds-roll-input\" type=\"text\" value=\"18\" aria-label=\"Tirada para Fuerza\">",
+      "css": ".ds-roll-input { width: 62px; padding: 7px 6px; text-align: center; font-family: Kalam, cursive; font-size: 1.15rem; font-weight: 700; color: #1b2b4a; background: #fbfaf6; border: none; border-bottom: 1.5px solid rgba(27, 43, 74, 0.42); border-radius: 0; } .ds-roll-input:hover { border-bottom-color: rgba(27, 43, 74, 0.62); } .ds-roll-input:focus { outline: none; border-bottom-color: #c0453b; }"
+    },
+    {
+      "name": "Corrected Roll Input",
+      "kind": "input",
+      "refersTo": "tirada-corregida",
+      "description": "The same box after a class limit clipped the value, written in the correction pen.",
+      "html": "<div class=\"ds-correction\"><span class=\"ds-correction-original\">23</span><input class=\"ds-roll-input ds-roll-input--corrected\" type=\"text\" value=\"18\" aria-label=\"Tirada para Fuerza, corregida: se escribió 23, la clase la limita a 18\"></div>",
+      "css": ".ds-correction { display: inline-flex; align-items: center; gap: 8px; } .ds-correction-original { position: relative; font-family: Kalam, cursive; font-size: 1.15rem; color: #c0453b; } .ds-correction-original::after { content: \"\"; position: absolute; left: -4%; right: -4%; top: 52%; height: 2px; background: #c0453b; transform-origin: left center; animation: ds-strike 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; } @keyframes ds-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } } .ds-roll-input--corrected { color: #c0453b; border-bottom-color: #c0453b; }"
+    },
+    {
+      "name": "Die Button",
+      "kind": "button",
+      "refersTo": "dado-boton",
+      "description": "The square die at the right of a field; tapping it rolls that value.",
+      "html": "<button class=\"ds-die\" type=\"button\" aria-label=\"Tirar Fuerza\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm7 13c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM7 15c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm0-4c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z\"/></svg></button>",
+      "css": ".ds-die { width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center; background: #fbfaf6; color: #1b2b4a; border: 1px solid rgba(27, 43, 74, 0.18); border-radius: 6px; cursor: pointer; transition: border-color 0.18s ease, color 0.18s ease; } .ds-die:hover { border-color: rgba(27, 43, 74, 0.45); color: #c0453b; } .ds-die:focus-visible { outline: 2px solid #1b2b4a; outline-offset: 2px; } .ds-die[disabled] { opacity: 0.4; cursor: not-allowed; }"
+    },
+    {
+      "name": "Printed Step",
+      "kind": "custom",
+      "refersTo": "campo-impreso",
+      "description": "A numbered step: lettered label in the left margin, answer box to the right.",
+      "html": "<div class=\"ds-step\"><div class=\"ds-step-label\"><span class=\"ds-step-num\">1</span><span class=\"ds-step-name\">Raza</span></div><div class=\"ds-step-field\"><select class=\"ds-field\"><option>ELFOS</option></select><button class=\"ds-die\" type=\"button\" aria-label=\"Seleccionar raza aleatoria\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zm7 13c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM7 15c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z\"/></svg></button></div><p class=\"ds-step-note\">Tiradas: Fuerza 3D8 · Constitución 4D6 · Tamaño 3D6</p></div>",
+      "css": ".ds-step { display: grid; grid-template-columns: 92px 1fr; gap: 8px; width: 100%; margin: 0 0 22px; padding: 0 0 18px; border-bottom: 1px solid rgba(27, 43, 74, 0.1); } .ds-step-label { display: flex; align-items: baseline; gap: 8px; } .ds-step-num { font-weight: 700; font-size: 1.15rem; color: #1b2b4a; } .ds-step-name { font-family: Karla, sans-serif; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; color: #5a5a55; } .ds-step-field { display: flex; gap: 10px; } .ds-field { flex: 1; padding: 9px 12px; font-family: Karla, sans-serif; font-size: 1rem; color: #1b2b4a; background: #fbfaf6; border: 1px solid rgba(27, 43, 74, 0.22); border-radius: 6px; } .ds-field:focus-visible { outline: none; border-width: 2px; border-color: #1b2b4a; } .ds-step-note { grid-column: 2; margin: 0; font-family: Karla, sans-serif; font-size: 0.82rem; color: #8a8a82; } @media (max-width: 619px) { .ds-step { grid-template-columns: 1fr; } .ds-step-note { grid-column: 1; } }"
+    },
+    {
+      "name": "Printed Tab",
+      "kind": "nav",
+      "refersTo": "campo-impreso",
+      "description": "A section tab printed in the topbar, with the active one ruled in red.",
+      "html": "<nav class=\"ds-tabs\"><button class=\"ds-tab ds-tab--active\" type=\"button\">Generador</button><button class=\"ds-tab\" type=\"button\">Éxitos</button><button class=\"ds-tab\" type=\"button\">Strom</button></nav>",
+      "css": ".ds-tabs { display: flex; align-items: flex-end; gap: 2px; } .ds-tab { appearance: none; border: none; border-bottom: 2px solid transparent; background: transparent; color: #5a5a55; padding: 10px 12px 9px; font-family: Karla, sans-serif; font-weight: 700; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; line-height: 1; cursor: pointer; transition: color 0.18s ease, border-color 0.18s ease; } .ds-tab:hover { color: #1b2b4a; } .ds-tab--active { color: #1b2b4a; border-bottom-color: #c0453b; } .ds-tab:focus-visible { outline: 2px solid #1b2b4a; outline-offset: 2px; }"
+    },
+    {
+      "name": "Sheet",
+      "kind": "card",
+      "refersTo": "hoja",
+      "description": "The character sheet: warm paper with a 5 mm blue rule grid, lifted off the table.",
+      "html": "<div class=\"ds-sheet\"><h2 class=\"ds-sheet-title\">Generador de Fichas</h2></div>",
+      "css": ".ds-sheet { max-width: 860px; margin: 18px auto; padding: 34px; background-color: #f3f1e9; background-image: linear-gradient(to right, rgba(185, 198, 214, 0.5) 1px, transparent 1px), linear-gradient(to bottom, rgba(185, 198, 214, 0.5) 1px, transparent 1px); background-size: 19px 19px; background-position: -1px -1px; border: 1px solid rgba(27, 43, 74, 0.18); border-radius: 14px; box-shadow: 0 1px 2px rgba(27, 43, 74, 0.06), 0 8px 24px rgba(27, 43, 74, 0.07); color: #1b2b4a; } .ds-sheet-title { margin: 0 0 18px; padding-bottom: 8px; border-bottom: 1px solid rgba(27, 43, 74, 0.18); font-weight: 700; font-size: 1.7rem; letter-spacing: 0.02em; }"
+    },
+    {
+      "name": "Reference Card",
+      "kind": "card",
+      "refersTo": "hoja",
+      "description": "A raised block of printed reference material on the sheet.",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-card-title\">GUARDABOSQUES</h3><p class=\"ds-card-body\">Hombre de los bosques, experto cazador, rastreador y superviviente.</p><hr class=\"ds-card-rule\"><h4 class=\"ds-card-sub\">Bonus de Combate</h4><p class=\"ds-card-body\">Ataque: 35% · Defensa: 30%</p></div>",
+      "css": ".ds-card { background: #fbfaf6; border: 1px solid rgba(27, 43, 74, 0.14); border-radius: 14px; box-shadow: 0 1px 2px rgba(27, 43, 74, 0.06); padding: 18px 20px; color: #1b2b4a; } .ds-card-title { margin: 0 0 10px; font-weight: 700; font-size: 1.4rem; letter-spacing: 0.01em; } .ds-card-sub { margin: 14px 0 6px; font-weight: 700; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; } .ds-card-body { margin: 0; font-size: 1rem; line-height: 1.6; color: #1b2b4a; } .ds-card-rule { border: none; border-top: 1px solid rgba(27, 43, 74, 0.12); margin: 14px 0; }"
+    },
+    {
+      "name": "Dice Legend Chip",
+      "kind": "chip",
+      "refersTo": "campo-impreso",
+      "description": "A legend entry naming one ink in the printed dice breakdown.",
+      "html": "<span class=\"ds-legend\"><span class=\"ds-legend-dot ds-legend-dot--raza\"></span>Raza</span>",
+      "css": ".ds-legend { display: inline-flex; align-items: center; gap: 6px; font-family: Karla, sans-serif; font-size: 0.9rem; color: #1b2b4a; } .ds-legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; } .ds-legend-dot--raza { background: #1b2b4a; } .ds-legend-dot--clase { background: #4f6b3a; } .ds-legend-dot--nacion { background: #8a5f1d; } .ds-legend-dot--total { background: #3a3a36; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "La Ficha del Cuaderno",
+    "overview": "This world rejects the dark-fantasy dashboard outright. The page is a printed sheet on squared paper, warm and daylight-lit, and the only ink on it is the player's own. Everything the system draws — labels, formulas, tabs, boxes — is printed: graphite small caps, ruled answer boxes, lettered step labels in the margin. Everything the player adds — the numbers they roll — is handwritten: ballpoint script in Kalam, sitting in the boxes the form left for them.\n\nOne red pen is the only accent in the entire system, and it appears exactly once in a flow: where a class limit clamps a value the player rolled. The original stays visible, struck through in red, with the corrected value written over it in the same pen — so a constraint reads as a visible correction rather than a silent change.",
+    "keyCharacteristics": [
+      "Printed vs. written. Two typographic voices with two jobs. Karla is the printer; Kalam is the player.",
+      "One red pen. The only accent in the system, reserved for corrections.",
+      "The form is furniture, not chrome. Steps numbered in the margin, answers in ruled boxes, rules printed under the box they apply to.",
+      "Daylight, always. Light mode is the world; there is no dark theme to fall back to."
+    ],
+    "rules": [
+      { "name": "The One Accent Rule", "body": "`rojo` is not a palette colour, it is a pen. It marks exactly one event: a value the player wrote that the class limit overrode. It never decorates a heading, a tab, a badge, a hover, or a focus ring.", "section": "colors" },
+      { "name": "The Graphite Rule", "body": "Anything the system says is graphite or ink; anything the player wrote is ink. The printed rules under each box are `grafito-claro` at small size — reference material, not content.", "section": "colors" },
+      { "name": "The Dice Origin Rule", "body": "The four semantic dice tints are the only multi-colour system. They are desaturated earth tones chosen to read as four inks in a printed legend, not as four status colours.", "section": "colors" },
+      { "name": "The Tracking Rule", "body": "Uppercase printed text is tracked `0.06em`–`0.16em` and never below `0.78rem`. It is set like a form field caption, not like a headline.", "section": "typography" },
+      { "name": "The Hand Rule", "body": "Kalam never appears in a heading, a label, or a button. If a number is the player's, it is Kalam; if a word is the printer's, it is Karla.", "section": "typography" },
+      { "name": "The Sheet Rule", "body": "The sheet is the page. It never scrolls horizontally, and no child may exceed the viewport width. Wide printed tables scroll inside their own wrapper, never the page.", "section": "layout" },
+      { "name": "The Flat Rule", "body": "Nothing gets a hard offset shadow or a zero-blur glow. Buttons and chips get no shadow at all. Depth comes from the paper tone difference between `mesa`, `papel`, `ficha` and `ficha-2`, plus a 1 px ink border.", "section": "elevation" },
+      { "name": "The Paper Rule", "body": "Radii are small and never fully round on form elements. Only the round stamp on the Éxitos podium is circular, and it is deliberately a rubber stamp rather than a form element.", "section": "shapes" },
+      { "name": "The Border Rule", "body": "Borders are ink at low alpha — printed rules, not plastic outlines. Focus and the active tab use full `tinta`.", "section": "shapes" }
+    ],
+    "dos": [
+      "Set printed furniture in Karla and player-entered values in Kalam.",
+      "Keep `rojo` for corrections only.",
+      "Print the rules the player needs directly under the box they apply to.",
+      "Keep every element inside the viewport width; let wide tables scroll inside their own wrapper.",
+      "Keep the sheet centred and narrow; widen only for genuinely wide printed content.",
+      "Give the mobile sheet its own bottom padding so the fixed nav never covers the last step."
+    ],
+    "donts": [
+      "Don't introduce a second accent colour.",
+      "Don't add a dark theme.",
+      "Don't set body text in Kalam, and don't set labels in a handwriting face.",
+      "Don't put a number in a heading.",
+      "Don't animate anything except the roll entering as ink and the strike-through being drawn.",
+      "Don't use emoji or unicode glyphs as icons — MUI icons and CSS-drawn marks only.",
+      "Don't add glassmorphism, blur, or gradients.",
+      "Don't renumber the steps: `1 · Raza → 2 · Clase → 3 · Nacionalidad → 4 · Origen` is the real order of play."
+    ]
+  }
+}
