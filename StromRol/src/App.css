@@ -558,6 +558,21 @@ input[type="number"]::-webkit-inner-spin-button {
   margin: 0 0 14px;
 }
 
+/* La leyenda vive en la cabecera de la tabla, junto al título: se lee
+   antes de mirar las cifras, no después. */
+.ficha-resultado-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 20px;
+  margin: 0 0 14px;
+}
+
+.ficha-resultado-head .ficha-resultado-title {
+  margin: 0;
+}
+
 .ficha-resultado-list {
   list-style: none;
   padding: 0;
@@ -702,61 +717,60 @@ input[type="number"]::-webkit-inner-spin-button {
   pointer-events: none;
 }
 
-/* El corrector: el parche de goma que borra la cola del número
-   original, justo donde se va a escribir la cifra corregida. No es
-   opaco del todo: la tinta se adivina bajo el borrón, que es lo que
-   deja entender qué se había escrito antes. */
+/* El corrector: el parche de goma que borra el número original y deja
+   el papel listo para la cifra nueva. No es opaco del todo: la tinta
+   se adivina bajo el borrón, que es lo que deja entender qué se había
+   escrito antes. Cubre la casilla entera porque la cifra corregida se
+   escribe encima de él. */
 .ficha-correccion::before {
   content: "";
   position: absolute;
   z-index: 2;
-  left: 11px;
-  right: 30px;
-  top: 12%;
-  bottom: 12%;
-  background: rgba(253, 252, 247, 0.6);
-  border-radius: 3px 5px 2px 4px;
+  left: 0;
+  right: 0;
+  top: 16%;
+  bottom: 14%;
+  background: rgba(253, 252, 247, 0.62);
+  border-radius: 4px 6px 3px 5px;
   box-shadow:
-    0 0 2px 1px rgba(253, 252, 247, 0.6),
+    0 0 2px 1px rgba(253, 252, 247, 0.62),
     0 0 6px 3px rgba(253, 252, 247, 0.42);
 }
 
-/* El tachón: el bolígrafo rojo cruza el número original entero y sigue
-   por debajo de la cifra corregida, que se escribe encima al final. */
+/* El tachón: el bolígrafo rojo cruza el número original y se queda
+   corto, para no competir con la cifra corregida que va a la derecha. */
 .ficha-correccion::after {
   content: "";
   position: absolute;
   z-index: 3;
-  left: 1px;
-  right: 38px;
-  top: 42%;
-  height: 2px;
+  left: 0;
+  width: 24px;
+  bottom: 12px;
+  height: 1.5px;
   background: var(--sr-rojo);
   transform-origin: left center;
   animation: sr-tachado 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* El original: la tinta del jugador. Se ancla a la izquierda de la
-   casilla, de modo que la cifra corregida, escrita a la derecha, caiga
-   encima de su último dígito. */
+/* El original: la tinta del jugador, ya muerta. Se encoge y se apaga
+   para que a tamaño real mande la cifra corregida, no la tachada. */
 .ficha-correccion-original {
   position: absolute;
   z-index: 1;
-  top: 50%;
-  left: 2px;
-  transform: translateY(-50%);
+  left: 3px;
+  bottom: 6px;
   display: inline-block;
   font-family: "Kalam", "Karla", cursive;
-  font-size: 1.05rem;
-  line-height: 1.35;
-  color: var(--sr-tinta);
+  font-size: 0.86rem;
+  line-height: 1;
+  color: var(--sr-grafito);
   white-space: nowrap;
 }
 
-/* Tres dígitos ya no caben sobre la casilla: el original se aprieta un
-   punto para que el tachón y el valor corregido sigan encajando. */
+/* Tres dígitos ya no caben bajo el tachón: el original se aprieta. */
 .ficha-correccion-original.largo {
-  font-size: 1rem;
+  font-size: 0.72rem;
+  letter-spacing: -0.02em;
 }
 
 @keyframes sr-tachado {
@@ -768,23 +782,25 @@ input[type="number"]::-webkit-inner-spin-button {
   }
 }
 
-/* El input corregido: su número se escribe en rojo, a la derecha de la
-   casilla, encima de la cola del número tachado. El papel se vuelve
-   transparente para que se vea el tachón y el corrector debajo, con un
-   halo del color del corrector que despega la tinta nueva. */
+/* El input corregido: su número se escribe en rojo y grande, a la
+   derecha de la casilla, sobre el parche de corrector. El papel se
+   vuelve transparente para que se vea el tachón debajo, con un halo
+   del color del corrector que despega la tinta nueva. */
 .ficha-resultado-input.es-corregida {
   position: relative;
   z-index: 2;
   color: var(--sr-rojo);
   font-weight: 700;
+  font-size: 1.5rem;
+  line-height: 1.2;
   background: transparent;
   border-bottom-color: var(--sr-rojo);
   text-align: right;
-  padding-right: 32px;
+  padding-right: 4px;
   text-shadow:
-    0 0 2px var(--sr-corrector),
-    0 0 2px var(--sr-corrector),
-    0 0 4px var(--sr-corrector);
+    0 0 3px var(--sr-corrector),
+    0 0 3px var(--sr-corrector),
+    0 0 6px var(--sr-corrector);
 }
 
 /* Colores por origen del desglose */
@@ -813,36 +829,14 @@ input[type="number"]::-webkit-inner-spin-button {
   margin: 0 4px;
 }
 
-/* Leyenda de colores */
+/* Leyenda de colores: solo los que la tabla está usando ahora mismo. */
 .ficha-dados-legend {
-  margin: 16px 0 6px;
   display: flex;
-  gap: 6px 16px;
-  align-items: center;
-  justify-content: flex-start;
-  text-align: left;
-  flex-wrap: wrap;
-  font-size: 0.82rem;
-  color: var(--sr-grafito);
-  padding: 8px 0 0;
-  border-top: 1px solid rgba(27, 43, 74, 0.12);
-}
-
-.ficha-dados-legend b {
-  font-family: "Karla", "Segoe UI", sans-serif;
-  font-weight: 700;
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--sr-grafito);
-}
-
-.ficha-dados-legend-items {
-  display: flex;
-  gap: 8px 14px;
+  gap: 4px 14px;
   align-items: center;
   flex-wrap: wrap;
-  justify-content: flex-start;
+  font-size: 0.78rem;
+  color: var(--sr-grafito);
 }
 
 .legend-item {
@@ -873,6 +867,126 @@ input[type="number"]::-webkit-inner-spin-button {
 
 .legend-dot.dado-total {
   background-color: var(--dado-total);
+}
+
+/* ───────────────────────────────────────────────────────────────
+   La hoja de resultados: lo que el jugador se queda escrito.
+
+   Dos cifras grandes arriba (vida y cabeza), y debajo el formulario
+   de renglones: etiqueta impresa, línea de puntos, cifra a mano.
+   No son tarjetas: es una sola hoja con dos columnas de renglones.
+   ─────────────────────────────────────────────────────────────── */
+.ficha-hoja {
+  margin: 1.4rem 0;
+  padding: clamp(14px, 3.5vw, 22px);
+  background: var(--sr-ficha);
+  border: 1px solid var(--sr-borde);
+  border-radius: 14px;
+}
+
+.ficha-hoja-titulo {
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sr-tinta);
+  margin: 0 0 16px;
+}
+
+/* Las dos cifras de cabecera: se escriben encima de su línea. */
+.ficha-cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 18px 32px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--sr-borde);
+}
+
+.ficha-cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ficha-cifra-etiqueta {
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sr-grafito);
+}
+
+.ficha-cifra-valor {
+  align-self: flex-start;
+  font-family: "Kalam", "Karla", cursive;
+  font-weight: 700;
+  font-size: clamp(2.1rem, 7vw, 2.7rem);
+  line-height: 1.1;
+  color: var(--sr-tinta);
+  font-variant-numeric: tabular-nums lining-nums;
+  padding: 0 10px 2px 0;
+  border-bottom: 1.5px solid var(--sr-borde-fuerte);
+}
+
+.ficha-hoja-grupo {
+  padding-top: 16px;
+}
+
+.ficha-hoja-grupo-titulo {
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-weight: 700;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sr-grafito);
+  margin: 0 0 6px;
+}
+
+/* Los renglones: etiqueta, líder de puntos, cifra. Dos columnas
+   cuando cabe; una sola cuando no. */
+.ficha-renglones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0 32px;
+}
+
+.ficha-renglon {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 7px 0;
+}
+
+.ficha-renglon-etiqueta {
+  font-family: "Karla", "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--sr-tinta);
+  flex-shrink: 0;
+}
+
+.ficha-renglon-lider {
+  flex: 1 1 auto;
+  min-width: 12px;
+  border-bottom: 1px dotted var(--sr-borde-fuerte);
+  transform: translateY(-3px);
+}
+
+.ficha-renglon-valor {
+  font-family: "Kalam", "Karla", cursive;
+  font-weight: 700;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--sr-tinta);
+  font-variant-numeric: tabular-nums lining-nums;
+  flex-shrink: 0;
+  min-width: 2.2ch;
+  text-align: right;
 }
 
 /* Checkbox "Dados min. 2" */

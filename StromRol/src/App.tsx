@@ -326,8 +326,8 @@ function App() {
     const saludMental = pod + car + int + 40 - con;
     const puntosVida = Math.max(1, con + tam - 12);
     setResultadoHabilidades({
-      bonusCC: `Bonus de Fuerza CC: ${bonusCC}`,
-      bonusAA: `Bonus de Fuerza AA: ${bonusAA}`,
+      bonusCC: `Cuerpo a cuerpo: ${bonusCC}`,
+      bonusAA: `A distancia: ${bonusAA}`,
       conocimiento,
       percepcion,
       comunicacion,
@@ -447,13 +447,20 @@ function App() {
   const fichaContainerClass =
     activeTab === "detalles" ? "ficha-container ficha-container--wide" : "ficha-container";
 
-  // Notas impresas bajo cada casilla: el reglamento que el jugador necesita.
-  const notaRaza = razaSeleccionada
-    ? Object.entries(razaSeleccionada.caracteristicas)
-        .map(([nombre, formula]) => `${nombre} ${formula}`)
-        .join(" · ")
-    : null;
+  // La leyenda solo nombra los colores que la tabla está usando de verdad:
+  // una leyenda con entradas que no aparecen en pantalla es ruido.
+  const origenesDados = (
+    [
+      ["raza", "Raza", "dado-raza"],
+      ["clase", "Clase", "dado-clase"],
+      ["nacionalidad", "Nacionalidad", "dado-nacion"],
+      ["total", "TOTAL", "dado-total"],
+    ] as const
+  ).filter(([clave]) =>
+    Object.values(desgloseDadosEstructurado).some((fila) => Boolean(fila[clave])),
+  );
 
+  // Notas impresas bajo cada casilla: el reglamento que el jugador necesita.
   const notaClase = claseSeleccionada
     ? [
         ...(claseSeleccionada.variacion_caracteristicas ?? []),
@@ -572,11 +579,6 @@ function App() {
                   <CasinoIcon />
                 </button>
               </div>
-              {notaRaza && (
-                <p className="ficha-campo-sub">
-                  <b>Tiradas:</b> {notaRaza}
-                </p>
-              )}
             </div>
           </div>
 
@@ -924,7 +926,19 @@ function App() {
           {/* Dados que debe tirar el jugador - Debajo de los combos */}
           {resultado && (
             <div className="ficha-resultado">
-              <h3 className="ficha-resultado-title">Dados que debe tirar el jugador:</h3>
+              <div className="ficha-resultado-head">
+                <h3 className="ficha-resultado-title">Dados que debe tirar el jugador:</h3>
+                {origenesDados.length > 0 && (
+                  <div className="ficha-dados-legend">
+                    {origenesDados.map(([clave, etiqueta, clase]) => (
+                      <span key={clave} className="legend-item">
+                        <span className={`legend-dot ${clase}`} aria-hidden></span>
+                        {etiqueta}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
               <ul className="ficha-resultado-list">
                 {Object.entries(resultado).map(([car, dado]) => (
                   <li key={car} className="ficha-resultado-item">
@@ -1040,29 +1054,6 @@ function App() {
                 ))}
               </ul>
 
-              {/* Leyenda de colores para desglose de dados */}
-              <div className="ficha-dados-legend">
-                <b>Leyenda:</b>
-                <div className="ficha-dados-legend-items">
-                  <span className="legend-item">
-                    <span className="legend-dot dado-raza" aria-hidden></span>
-                    Raza
-                  </span>
-                  <span className="legend-item">
-                    <span className="legend-dot dado-clase" aria-hidden></span>
-                    Clase
-                  </span>
-                  <span className="legend-item">
-                    <span className="legend-dot dado-nacion" aria-hidden></span>
-                    Nacionalidad
-                  </span>
-                  <span className="legend-item">
-                    <span className="legend-dot dado-total" aria-hidden></span>
-                    TOTAL
-                  </span>
-                </div>
-              </div>
-
               {/* Checkbox justo encima de los botones */}
               <div className="ficha-dadosmin2-group">
                 <label className="ficha-dadosmin-label">
@@ -1151,8 +1142,8 @@ function App() {
 
                     // Mostrar todos los resultados
                     setResultadoHabilidades({
-                      bonusCC: `Bonus de Fuerza CC: ${bonusCC}`,
-                      bonusAA: `Bonus de Fuerza AA: ${bonusAA}`,
+                      bonusCC: `Cuerpo a cuerpo: ${bonusCC}`,
+                      bonusAA: `A distancia: ${bonusAA}`,
                       conocimiento,
                       percepcion,
                       comunicacion,

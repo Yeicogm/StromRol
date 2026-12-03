@@ -209,16 +209,25 @@ The lettered margin label: number in `tinta`, name in uppercase Karla `0.78rem` 
 
 The rules the player needs, printed under the box they apply to: `grafito-claro`, `0.82rem`. One line, joined with `·`.
 
+### The results sheet (`.ficha-hoja`)
+
+Calculated results use real notebook sheets rather than dashboard cards. A sheet gets a small uppercase title in `tinta`, one or two large handwritten values for life and mental health, and optional printed groups underneath.
+
+- **PV and SM** sit in `.ficha-cifras`, a two-column grid that collapses to one column. Their values use Kalam at `clamp(2.1rem, 7vw, 2.7rem)`, with an underlined answer rule.
+- **Rows** use `.ficha-renglones`: printed Karla labels, a dotted leader, and a handwritten Kalam value. The grid uses 240 px minimum columns and collapses naturally below it.
+- **Sheet titles** use Karla `0.82rem`, tracked `0.14em`, in `tinta` (contrast 13.5:1). Group titles use Karla `0.72rem`, tracked `0.12em`, in `grafito` (contrast 6.64:1).
+- **Combat and total bonuses** use the same sheet and row language. The sheet is the container; values are not chips.
+
 ### The correction (`.ficha-correccion`)
 
 The signature component — a strike-through corrected by hand, in four layers inside the roll box (62 px wide):
 
-1. **The original** (`.ficha-correccion-original`) — the player's own ink (`--sr-tinta`), Kalam, anchored `left: 2px` so it starts where the pen started.
-2. **The strike** (`.ficha-correccion::after`) — a `2px` `--sr-rojo` rule at `top: 42%`, drawn from the left (`sr-tachado`). It crosses the original and stops short of the corrected figure.
-3. **The corrector** (`.ficha-correccion::before`) — the white-out patch (`rgba(253,252,247,.6)`) over the tail of the original, where the new figure will be written. Deliberately translucent: the old ink still shows through, which is what tells you what was there before.
-4. **The corrected value** — painted by the roll input itself (`.ficha-resultado-input.es-corregida`) in `--sr-rojo`, bold, right-aligned with a `32px` right padding so it lands on top of the original's tail. Its cream halo (`text-shadow` in `--sr-corrector`) lifts it off the strike, so the correction reads as *written over*, not printed beside.
+1. **The original** (`.ficha-correccion-original`) — the player's own graphite ink (`--sr-grafito`), Kalam `0.86rem`, anchored `left: 3px` and `bottom: 6px`.
+2. **The strike** (`.ficha-correccion::after`) — a `1.5px` `--sr-rojo` rule, `24px` wide from the left, at `bottom: 12px`. It crosses the original and stops before the corrected figure.
+3. **The corrector** (`.ficha-correccion::before`) — a translucent cream patch across the box (`top: 16%`, `bottom: 14%`) that preserves the trace of the old ink.
+4. **The corrected value** — painted by the roll input itself (`.ficha-resultado-input.es-corregida`) in `--sr-rojo`, Kalam `1.5rem`, right-aligned with `4px` right padding. Its cream halo (`text-shadow` in `--sr-corrector`) lifts it over the strike.
 
-Three-digit originals get `.largo` (`1rem` instead of `1.05rem`) so the strike and the corrected figure still fit the box. A `title` and an extended `aria-label` carry the explanation for assistive tech.
+Three-digit originals get `.largo` (`0.72rem`, tighter letter spacing) so the original and corrected figure remain separate. The zone keeps `62 × 44px` at 1x and below; a `title` and an extended `aria-label` carry the explanation for assistive tech.
 
 ### Tabs and navigation
 

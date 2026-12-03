@@ -25,6 +25,8 @@ type Props = {
 
 type BonusCombateValor = string | number | undefined;
 
+type Renglon = { etiqueta: string; valor: string };
+
 function sumarBonus(a: BonusCombateValor, b: BonusCombateValor): string {
   const numA =
     typeof a === "string" ? parseInt(a) : typeof a === "number" ? a : 0;
@@ -40,158 +42,135 @@ function sumarBonus(a: BonusCombateValor, b: BonusCombateValor): string {
   return `${total > 0 ? "+" : ""}${total}`;
 }
 
+/** "Cuerpo a cuerpo: +1" → { etiqueta: "Cuerpo a cuerpo", valor: "+1" } */
+function partirBonus(texto: string): Renglon {
+  const corte = texto.indexOf(":");
+  if (corte === -1) return { etiqueta: texto.trim(), valor: "" };
+  return {
+    etiqueta: texto.slice(0, corte).trim(),
+    valor: texto.slice(corte + 1).trim(),
+  };
+}
+
+/** Renglones de cuaderno: etiqueta impresa, línea de puntos y cifra a mano. */
+function Renglones({ filas }: { filas: Renglon[] }) {
+  return (
+    <ul className="ficha-renglones">
+      {filas.map(({ etiqueta, valor }) => (
+        <li key={etiqueta} className="ficha-renglon">
+          <span className="ficha-renglon-etiqueta">{etiqueta}</span>
+          <span className="ficha-renglon-lider" aria-hidden></span>
+          <span className="ficha-renglon-valor">{valor}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function ResultadoHabilidades({
   resultado,
   origen,
   clase,
   raza,
 }: Props) {
+  const derivadas: Renglon[] = [
+    { etiqueta: "Conocimiento", valor: String(resultado.conocimiento) },
+    { etiqueta: "Percepción", valor: String(resultado.percepcion) },
+    { etiqueta: "Comunicación", valor: String(resultado.comunicacion) },
+    { etiqueta: "Agilidad", valor: String(resultado.agilidad) },
+    { etiqueta: "Manipulación", valor: String(resultado.manipulacion) },
+    { etiqueta: "Discreción", valor: String(resultado.discrecion) },
+  ];
+
+  const bonusFuerza: Renglon[] = [
+    partirBonus(resultado.bonusCC),
+    partirBonus(resultado.bonusAA),
+  ];
+
+  const bonusCombate: Renglon[] = (() => {
+    if (!origen) return [];
+    const bonusClase = clase?.Bonus_combate || {};
+    const bonusOrigen = origen.variacion_bonus_combate || {};
+    return [
+      {
+        etiqueta: "Ataque",
+        valor: sumarBonus(
+          bonusClase && "ataque" in bonusClase
+            ? (bonusClase.ataque as BonusCombateValor)
+            : undefined,
+          bonusOrigen && "ataque" in bonusOrigen
+            ? (bonusOrigen.ataque as BonusCombateValor)
+            : undefined,
+        ),
+      },
+      {
+        etiqueta: "Defensa",
+        valor: sumarBonus(
+          bonusClase && "defensa" in bonusClase
+            ? (bonusClase.defensa as BonusCombateValor)
+            : undefined,
+          bonusOrigen && "defensa" in bonusOrigen
+            ? (bonusOrigen.defensa as BonusCombateValor)
+            : undefined,
+        ),
+      },
+      {
+        etiqueta: "Armas arrojadizas",
+        valor: sumarBonus(
+          bonusClase && "armas_arrojadizas" in bonusClase
+            ? (bonusClase.armas_arrojadizas as BonusCombateValor)
+            : undefined,
+          bonusOrigen && "armas_arrojadizas" in bonusOrigen
+            ? (bonusOrigen.armas_arrojadizas as BonusCombateValor)
+            : undefined,
+        ),
+      },
+    ];
+  })();
+
+  const ataqueNumerico = parseInt(bonusCombate[0]?.valor ?? "", 10);
+  const mostrarNotaAtaqueRaza =
+    !Number.isNaN(ataqueNumerico) && ataqueNumerico <= 10;
+
   return (
     <>
-      <div className="raza-card">
-        <div className="raza-content">
-          <h4 className="raza-section-title">Resultados de habilidades</h4>
-          <div className="raza-list">
-            <div className="raza-list-item">
-              <span className="raza-bonus-name">
-                {resultado.bonusCC.split(":")[0]}:
-              </span>
-              <span className="raza-chip raza-chip-secondary">
-                {resultado.bonusCC.split(":")[1]}
-              </span>
-            </div>
-            <div className="raza-list-item">
-              <span className="raza-bonus-name">
-                {resultado.bonusAA.split(":")[0]}:
-              </span>
-              <span className="raza-chip raza-chip-secondary">
-                {resultado.bonusAA.split(":")[1]}
-              </span>
-            </div>
-            <div className="raza-list-item">
-              <span className="raza-bonus-name">Puntos de vida:</span>
-              <span className="raza-chip raza-chip-pv">
-                {resultado.puntosVida}
-              </span>
-            </div>
-            <div className="raza-list-item">
-              <span className="raza-bonus-name">Conocimiento:</span>
-              <span className="raza-chip raza-chip-success">
-                {resultado.conocimiento}
-              </span>
-            </div>
-            <div className="raza-list-item">
-              <span className="raza-bonus-name">Percepción:</span>
-              <span className="raza-chip raza-chip-success">
-                {resultado.percepcion}
-              </span>
-            </div>
-            <div className="raza-list-item">
-              <span className="raza-bonus-name">Comunicación:</span>
-              <span className="raza-chip raza-chip-success">
-                {resultado.comunicacion}
-              </span>
-            </div>
-            <div className="raza-list-item">
-              <span className="raza-bonus-name">Agilidad:</span>
-              <span className="raza-chip raza-chip-success">
-                {resultado.agilidad}
-              </span>
-            </div>
-            <div className="raza-list-item">
-              <span className="raza-bonus-name">Manipulación:</span>
-              <span className="raza-chip raza-chip-success">
-                {resultado.manipulacion}
-              </span>
-            </div>
-            <div className="raza-list-item">
-              <span className="raza-bonus-name">Discreción:</span>
-              <span className="raza-chip raza-chip-success">
-                {resultado.discrecion}
-              </span>
-            </div>
-            <div className="raza-list-item">
-              <span className="raza-bonus-name">Salud Mental:</span>
-              <span className="raza-chip raza-chip-mental">
-                {resultado.saludMental}
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <section className="ficha-hoja">
+        <h3 className="ficha-hoja-titulo">Resultados de habilidades</h3>
 
-      {/* Bonus de combate */}
-      {origen && (
-        <div className="raza-card">
-          <div className="raza-content">
-            <h4 className="raza-section-title">Bonus de combate</h4>
-            <div className="raza-list">
-              {(() => {
-                const bonusClase = clase?.Bonus_combate || {};
-                const bonusOrigen = origen.variacion_bonus_combate || {};
-                const ataque = sumarBonus(
-                  bonusClase && "ataque" in bonusClase
-                    ? (bonusClase.ataque as BonusCombateValor)
-                    : undefined,
-                  bonusOrigen && "ataque" in bonusOrigen
-                    ? (bonusOrigen.ataque as BonusCombateValor)
-                    : undefined,
-                );
-                const ataqueNumerico = parseInt(ataque, 10);
-                const mostrarNotaAtaqueRaza =
-                  !Number.isNaN(ataqueNumerico) && ataqueNumerico <= 10;
-                const defensa = sumarBonus(
-                  bonusClase && "defensa" in bonusClase
-                    ? (bonusClase.defensa as BonusCombateValor)
-                    : undefined,
-                  bonusOrigen && "defensa" in bonusOrigen
-                    ? (bonusOrigen.defensa as BonusCombateValor)
-                    : undefined,
-                );
-                const armasArrojadizas = sumarBonus(
-                  bonusClase && "armas_arrojadizas" in bonusClase
-                    ? (bonusClase.armas_arrojadizas as BonusCombateValor)
-                    : undefined,
-                  bonusOrigen && "armas_arrojadizas" in bonusOrigen
-                    ? (bonusOrigen.armas_arrojadizas as BonusCombateValor)
-                    : undefined,
-                );
-                return (
-                  <>
-                    <div className="raza-list-item">
-                      <span className="raza-bonus-name">Ataque:</span>
-                      <span className="raza-chip raza-chip-secondary">
-                        {ataque}
-                      </span>
-                    </div>
-                    {mostrarNotaAtaqueRaza && (
-                      <p className="raza-bonus-hint">
-                        El bonus de combate se indican en la zona de Raza.
-                      </p>
-                    )}
-                    <div className="raza-list-item">
-                      <span className="raza-bonus-name">Defensa:</span>
-                      <span className="raza-chip raza-chip-secondary">
-                        {defensa}
-                      </span>
-                    </div>
-                    <div className="raza-list-item">
-                      <span className="raza-bonus-name">
-                        Armas Arrojadizas:
-                      </span>
-                      <span className="raza-chip raza-chip-secondary">
-                        {armasArrojadizas}
-                      </span>
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
+        <div className="ficha-cifras">
+          <div className="ficha-cifra">
+            <span className="ficha-cifra-etiqueta">Puntos de vida</span>
+            <span className="ficha-cifra-valor">{resultado.puntosVida}</span>
+          </div>
+          <div className="ficha-cifra">
+            <span className="ficha-cifra-etiqueta">Salud mental</span>
+            <span className="ficha-cifra-valor">{resultado.saludMental}</span>
           </div>
         </div>
+
+        <div className="ficha-hoja-grupo">
+          <h4 className="ficha-hoja-grupo-titulo">Habilidades derivadas</h4>
+          <Renglones filas={derivadas} />
+        </div>
+
+        <div className="ficha-hoja-grupo">
+          <h4 className="ficha-hoja-grupo-titulo">Bonus de fuerza</h4>
+          <Renglones filas={bonusFuerza} />
+        </div>
+      </section>
+
+      {bonusCombate.length > 0 && (
+        <section className="ficha-hoja">
+          <h3 className="ficha-hoja-titulo">Bonus de combate</h3>
+          <Renglones filas={bonusCombate} />
+          {mostrarNotaAtaqueRaza && (
+            <p className="raza-bonus-hint">
+              El bonus de combate se indican en la zona de Raza.
+            </p>
+          )}
+        </section>
       )}
 
-      {/* Total de bonificaciones */}
       <BonificacionesTotales raza={raza} clase={clase} origen={origen} />
     </>
   );
