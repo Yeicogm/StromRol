@@ -1027,7 +1027,8 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .ficha-calcular-btn,
-.ficha-habilidades-btn {
+.ficha-habilidades-btn,
+.ficha-ficha-btn {
   margin: 0;
   padding: 13px 20px;
   min-height: 48px;
@@ -1045,7 +1046,8 @@ input[type="number"]::-webkit-inner-spin-button {
     transform 0.16s ease;
 }
 
-.ficha-calcular-btn {
+.ficha-calcular-btn,
+.ficha-ficha-btn {
   background: var(--sr-ficha);
   color: var(--sr-tinta);
   border: 1.5px solid var(--sr-tinta);
@@ -1058,11 +1060,13 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .ficha-calcular-btn:hover:not(:disabled),
-.ficha-habilidades-btn:hover:not(:disabled) {
+.ficha-habilidades-btn:hover:not(:disabled),
+.ficha-ficha-btn:hover:not(:disabled) {
   transform: translateY(-1px);
 }
 
-.ficha-calcular-btn:hover:not(:disabled) {
+.ficha-calcular-btn:hover:not(:disabled),
+.ficha-ficha-btn:hover:not(:disabled) {
   background: var(--sr-tinta);
   color: var(--sr-ficha);
 }
@@ -1072,7 +1076,8 @@ input[type="number"]::-webkit-inner-spin-button {
 }
 
 .ficha-calcular-btn:active:not(:disabled),
-.ficha-habilidades-btn:active:not(:disabled) {
+.ficha-habilidades-btn:active:not(:disabled),
+.ficha-ficha-btn:active:not(:disabled) {
   transform: translateY(0);
 }
 
@@ -1084,12 +1089,25 @@ input[type="number"]::-webkit-inner-spin-button {
   cursor: not-allowed;
 }
 
+.ficha-ficha-btn:focus-visible {
+  outline: 2px solid var(--sr-tinta);
+  outline-offset: 2px;
+}
+
 @media (min-width: 600px) {
   .ficha-botones-group {
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
   }
+}
+
+/* Hoja de personaje imprimible: el botón que la abre con los datos ya puestos */
+.ficha-ficha-nota {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--sr-grafito);
 }
 
 /* Info adicional de dados */

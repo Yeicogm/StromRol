@@ -31,6 +31,11 @@ body{background:#d9d9d9;color:#000;font-family:var(--serif);font-size:9pt;line-h
 .bar button.ghost:hover{background:#333}
 .bar .hint{opacity:.75;margin-left:auto}
 
+/* ---------- aviso de ficha rellenada ---------- */
+.aviso{max-width:210mm;margin:10px auto 0;padding:9px 14px;background:#eef3ff;border:1px solid #b9c6d6;
+  border-radius:6px;color:#12203a;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.aviso[hidden]{display:none}
+
 /* ---------- piezas comunes ---------- */
 .t{font-weight:bold;font-size:10.3pt;letter-spacing:0;line-height:1;white-space:nowrap;min-height:0}
 .t2{font-size:9pt;line-height:1;white-space:nowrap;min-height:0}
@@ -169,9 +174,10 @@ input.ck:focus-visible{outline:2px solid #06c;outline-offset:1px}
 .armas .rows{flex:1 1 0;display:flex;flex-direction:column;min-height:0}
 .armas .rows .r{flex:1 1 0}
 .hd{text-align:center;font-size:8.5pt}
-.notas{flex:0 0 calc(69 * var(--sy));min-height:0;position:relative}
-.notas .lbl{position:absolute;left:calc(26 * var(--sx));bottom:1.57mm;font-size:9pt}
-.notas input{position:absolute;left:calc(26 * var(--sx));right:calc(34 * var(--sx));bottom:0;height:5.5mm;padding-bottom:.5mm;border-bottom:0}
+.notas{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:flex-end}
+.notas .lbl{position:absolute;left:0;bottom:1.57mm;font-size:9pt}
+.notas input{flex:1 1 0;min-width:0;margin:0 calc(34 * var(--sx)) 0 calc(150 * var(--sx));
+  height:5.5mm;padding-bottom:.5mm}
 .mont{flex:0 0 calc(192 * var(--sy));min-height:0;border-top:var(--ln);display:flex;flex-direction:column;font-size:8pt}
 .mont>.r.gr:first-child{flex:0 0 calc(29.5 * var(--sy))}
 .mont>.rows>.r.gr:first-child{flex:0 0 calc(38.5 * var(--sy))}
@@ -190,7 +196,8 @@ input.ck:focus-visible{outline:2px solid #06c;outline-offset:1px}
 .bot>div+div{border-left:var(--ln)}
 .bot .t{text-align:center;flex:0 0 calc(81.5 * var(--sy));border-top:var(--ln)}
 .bot .rows{border-bottom:var(--ln)}
-.gap{flex:2.54 1 0}
+.gap{flex:8 1 0;min-height:0;display:flex;align-items:flex-end;
+  padding:0 calc(10 * var(--sx)) calc(7 * var(--sy))}
 
 /* ---------- pie ---------- */
 .foot{flex:10.5 1 0;min-height:0;position:relative;margin-left:calc(10 * var(--sx))}
@@ -205,6 +212,7 @@ input.ck:focus-visible{outline:2px solid #06c;outline-offset:1px}
 @media print{
   html,body{background:#fff}
   .bar{display:none}
+  .aviso{display:none}
   .stage{overflow:visible;height:auto!important}
   .page{margin:0;transform:none!important}
   input[type=text]:hover,input[type=text]:focus{background:transparent}
@@ -219,6 +227,7 @@ input.ck:focus-visible{outline:2px solid #06c;outline-offset:1px}
   <button type="button" class="ghost" id="btn-clear">Vaciar ficha</button>
   <span class="hint">Se guarda solo en este navegador · las casillas y los números se marcan con un clic</span>
 </div>
+<div class="aviso" id="aviso-relleno" hidden>Ficha rellenada con los datos del generador: características, habilidades derivadas, P.V. y salud mental. Pulsa «Imprimir / Guardar PDF» para llevártela.</div>
 <div class="stage" id="stage">
 <div class="page" id="page">
 <div class="frame"><div class="sheet">
@@ -304,7 +313,6 @@ input.ck:focus-visible{outline:2px solid #06c;outline-offset:1px}
           <div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><span class="lbl" style="grid-column:2;justify-self:end">Bonus</span><input class="f" type="text" name="armas-bonus-0" aria-label="Bonus Ataque" style="grid-column:4"><input class="f" type="text" name="armas-bonus-1" aria-label="Bonus At.Arr" style="grid-column:6"><input class="f" type="text" name="armas-bonus-2" aria-label="Bonus Daño" style="grid-column:8"><input class="f" type="text" name="armas-bonus-3" aria-label="Bonus Parada" style="grid-column:10"></div>
           <div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas1-nombre" aria-label="Arma 1" style="grid-column:2"><input class="f" type="text" name="armas1-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas1-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas1-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas1-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas2-nombre" aria-label="Arma 2" style="grid-column:2"><input class="f" type="text" name="armas2-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas2-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas2-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas2-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas3-nombre" aria-label="Arma 3" style="grid-column:2"><input class="f" type="text" name="armas3-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas3-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas3-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas3-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas4-nombre" aria-label="Arma 4" style="grid-column:2"><input class="f" type="text" name="armas4-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas4-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas4-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas4-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas5-nombre" aria-label="Arma 5" style="grid-column:2"><input class="f" type="text" name="armas5-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas5-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas5-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas5-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas6-nombre" aria-label="Arma 6" style="grid-column:2"><input class="f" type="text" name="armas6-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas6-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas6-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas6-3" aria-label="Parada" style="grid-column:10"></div>
         </div>
-        <label class="notas"><span class="lbl">NOTAS</span><input type="text" name="notas" aria-label="Notas"></label>
       </div>
       <div class="mont">
         <div class="r gr" style="grid-template-columns:calc(12 * var(--sx)) calc(580 * var(--sx)) calc(30 * var(--sx)) calc(132 * var(--sx)) calc(47 * var(--sx)) calc(132 * var(--sx)) calc(22 * var(--sx)) calc(390 * var(--sx)) calc(22 * var(--sx)) calc(120 * var(--sx)) 1fr"><span class="lbl t2" style="grid-column:2">ARMAS EN MONTURA</span><span class="lbl hd" style="grid-column:4">Ataque</span><span class="lbl hd" style="grid-column:6"></span><span class="lbl hd" style="grid-column:8">Daño</span><span class="lbl hd" style="grid-column:10">Parada</span></div>
@@ -344,7 +352,9 @@ input.ck:focus-visible{outline:2px solid #06c;outline-offset:1px}
     </div>
   </div>
 
-  <div class="gap"></div>
+  <div class="gap">
+    <label class="notas"><span class="lbl">NOTAS</span><input type="text" name="notas" aria-label="Notas"></label>
+  </div>
 
   <div class="foot">
     <div class="hoja">Hoja de Personaje</div>
@@ -383,13 +393,51 @@ input.ck:focus-visible{outline:2px solid #06c;outline-offset:1px}
   form.addEventListener('input', save);
   form.addEventListener('change', save);
   form.addEventListener('submit', function (e) { e.preventDefault(); });
-  load();
+
+  /* --- Datos que llegan desde el generador (ficha_strom.html#ficha=...) --- */
+  function leerPrecarga() {
+    var m = (location.hash || '').match(/^#ficha=([^&]+)/);
+    if (!m) return null;
+    try {
+      var binario = atob(decodeURIComponent(m[1]));
+      var bytes = new Uint8Array(binario.length);
+      for (var i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+      return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    } catch (e) { return null; }
+  }
+  function aplicarPrecarga(data) {
+    // La ficha se rehace entera: lo que hubiera escrito a mano el jugador
+    // queda sustituido por los datos que manda el generador.
+    fields().forEach(function (el) {
+      if (el.type === 'checkbox') el.checked = false;
+      else el.value = '';
+    });
+    fields().forEach(function (el) {
+      if (!(el.name in data)) return;
+      if (el.type === 'checkbox') el.checked = !!data[el.name];
+      else el.value = data[el.name];
+    });
+  }
+
+  var precarga = leerPrecarga();
+  if (precarga) {
+    aplicarPrecarga(precarga);
+    save();
+    // Se limpia el fragmento: recargar la página no debe volver a sobrescribir la ficha.
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    var aviso = document.getElementById('aviso-relleno');
+    if (aviso) aviso.hidden = false;
+  } else {
+    load();
+  }
 
   document.getElementById('btn-print').addEventListener('click', function () { window.print(); });
   document.getElementById('btn-clear').addEventListener('click', function () {
     if (!confirm('Vaciar toda la ficha? Se borraran los datos guardados en este navegador.')) return;
     form.reset();
     try { localStorage.removeItem(KEY); } catch (e) {}
+    var aviso = document.getElementById('aviso-relleno');
+    if (aviso) aviso.hidden = true;
   });
 
   // En pantallas estrechas se reduce la hoja para que quepa entera.

@@ -19,9 +19,11 @@ data under `public/`.
 | `src/components/sections/`     | The 4 top-level tabs: `GeneradorSection`, `ListaExitosSection`, `StromSection`, `CompendioSection`. Each is gated by an `isActive` prop. |
 | `src/components/`              | Other UI cards (`RazaInfo`, `ClaseInfo`, `NacionalidadInfo`, `OrigenInfo`, `ResultadoHabilidades`, `BonificacionesTotales`).             |
 | `src/logic/logica.ts`          | Pure game-rule logic: dice parsing, variations, limitations, totals. Keep this file **pure** (no DOM, no React).                         |
+| `src/logic/ficha.ts`           | Pure mapping from the generated character to the printable sheet (`public/ficha_strom.html`): fills fields and encodes the payload for the URL. |
 | `src/interfaces/`              | One TS file per domain object. JSDoc on every public type.                                                                               |
 | `src/Info/spells.json`         | Spell data, translation in progress. See `src/Info/TRANSLATION_PROGRESS.md`.                                                             |
 | `public/*.json`                | Runtime-loaded data: `Razas`, `Clases`, `Nacionalidad`, `Origen`, `Exitos`. Also copied verbatim to `docs/` by Vite.                     |
+| `public/ficha_strom.html`     | Printable character sheet (standalone page, no build step). **Source of truth — edit it here, never in `docs/`.** The generator opens it with `#ficha=<payload>`; the page fills itself and then clears the fragment. |
 
 ---
 

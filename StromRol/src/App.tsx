@@ -36,6 +36,7 @@ import {
   construirDesgloseEstructurado,
   type LimitacionCaracteristica,
 } from "./logic/logica";
+import { construirFicha, construirUrlFicha } from "./logic/ficha";
 import type { Nacionalidad } from "./interfaces/Nacionalidad";
 import type { Origen } from "./interfaces/Origen";
 import type { Raza } from "./interfaces/RazasInterface";
@@ -483,6 +484,28 @@ function App() {
         ),
       ].join(" · ") || null
     : null;
+
+  // Abre la hoja de personaje imprimible (ficha_strom.html) en una pestaña
+  // nueva, ya rellena con los datos del personaje que se acaba de calcular.
+  const abrirFichaRellena = () => {
+    if (!resultadoHabilidades) return;
+    const payload = construirFicha({
+      tiradas,
+      habilidades: resultadoHabilidades,
+      raza: razaSeleccionada,
+      clase: claseSeleccionada,
+      nacionalidad: nacionalidadSeleccionada,
+      origen: origenSeleccionado,
+    });
+    const ventana = window.open(construirUrlFicha(payload), "_blank");
+    if (!ventana) {
+      setMensaje(
+        "El navegador ha bloqueado la ventana nueva. Permite las ventanas emergentes para este sitio.",
+      );
+      return;
+    }
+    ventana.opener = null;
+  };
 
   return (
     <>
@@ -1158,7 +1181,25 @@ function App() {
                 >
                   Calcular habilidades
                 </button>
+                {/* La hoja de personaje solo tiene sentido con las habilidades ya calculadas */}
+                {resultadoHabilidades && (
+                  <button
+                    type="button"
+                    className="ficha-ficha-btn"
+                    onClick={abrirFichaRellena}
+                    aria-label="Abrir la hoja de personaje con los datos calculados"
+                  >
+                    Ver ficha de personaje
+                  </button>
+                )}
               </div>
+              {resultadoHabilidades && (
+                <p className="ficha-ficha-nota">
+                  «Ver ficha de personaje» abre <b>ficha_strom.html</b> en una pestaña nueva con las
+                  características, las habilidades derivadas, los P.V. y la salud mental ya
+                  rellenados.
+                </p>
+              )}
               {/* Mostrar variacion_carac_info si existe y tiene contenido útil (no vacío, no null, no undefined, no array vacío) */}
               {claseSeleccionada?.variacion_carac_info &&
                 ((typeof claseSeleccionada.variacion_carac_info === "string" &&
