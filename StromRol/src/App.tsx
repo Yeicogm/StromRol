@@ -1,5 +1,5 @@
 // El logo se usará como URL pública: /logo.webp
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useMemo, type ReactNode } from "react";
 import BottomNavigation from "@mui/material/BottomNavigation";
 import BottomNavigationAction from "@mui/material/BottomNavigationAction";
 import Select, { type SelectChangeEvent } from "@mui/material/Select";
@@ -52,6 +52,67 @@ const CLASES_BONUS_AA = ["ARQUERO", "CASACA AZUL", "ILMIONARIO", "GUARDABOSQUES"
 const esRazaSinClase = (raza: Raza | null): boolean =>
   Boolean(raza && RAZAS_SIN_CLASE.includes(raza.nombre.toUpperCase()));
 
+/**
+ * Calcula las habilidades derivadas a partir de las tiradas.
+ * Única fuente de verdad: la usan el botón «Calcular habilidades», el cálculo
+ * automático y la exportación de la ficha, para que las habilidades nunca
+ * describan unas tiradas distintas de las que se exportan.
+ */
+const calcularHabilidades = (
+  tiradas: Record<string, string>,
+  clase: Clase | null,
+): HabilidadesResultado => {
+  const fuerza = parseInt(tiradas["Fuerza"] || "0", 10);
+  let bonusCC = "";
+  if (fuerza >= 18 && fuerza <= 23) bonusCC = "+1";
+  else if (fuerza >= 24 && fuerza <= 30) bonusCC = "+1D4";
+  else if (fuerza >= 31 && fuerza <= 38) bonusCC = "+1D6";
+  else if (fuerza >= 39 && fuerza <= 45) bonusCC = "+1D10";
+  else if (fuerza >= 46) bonusCC = "+2D6";
+  else bonusCC = "Sin bonus";
+
+  const destreza = parseInt(tiradas["Destreza"] || "0", 10);
+  const sumaAA = fuerza + destreza;
+  let bonusAA = "NO TIENE";
+  if (clase && CLASES_BONUS_AA.some((c) => clase.nombre.toUpperCase() === c.toUpperCase())) {
+    if (sumaAA >= 0 && sumaAA <= 24) bonusAA = "Nada";
+    else if (sumaAA >= 25 && sumaAA <= 40) bonusAA = "+1D4";
+    else if (sumaAA >= 41 && sumaAA <= 52) bonusAA = "+2D4";
+    else if (sumaAA >= 53) bonusAA = "2D4+1";
+  }
+
+  const int = parseInt(tiradas["Inteligencia"] || "0", 10);
+  const con = parseInt(tiradas["Constitución"] || "0", 10);
+  const pod = parseInt(tiradas["Poder"] || "0", 10);
+  const car = parseInt(tiradas["Carisma"] || "0", 10);
+  const tam = parseInt(tiradas["Tamaño"] || "0", 10);
+
+  let conocimiento = 0;
+  if (int >= 1 && int <= 10) conocimiento = int;
+  else if (int >= 11 && int <= 18) conocimiento = int + 20;
+  else if (int >= 19) conocimiento = int + 30;
+
+  const percepcion = int + destreza + 10;
+  const comunicacion = Math.floor(con / 2) + int + pod + car - 5;
+  const agilidad = destreza * 2 + int + pod - tam - 5;
+  const manipulacion = int * 2 + destreza + car - 15;
+  const discrecion = int + Math.floor(fuerza / 2) + pod + destreza - tam - 5;
+  const saludMental = pod + car + int + 40 - con;
+
+  return {
+    bonusCC: `Cuerpo a cuerpo: ${bonusCC}`,
+    bonusAA: `A distancia: ${bonusAA}`,
+    conocimiento,
+    percepcion,
+    comunicacion,
+    agilidad,
+    manipulacion,
+    discrecion,
+    saludMental,
+    puntosVida: Math.max(1, con + tam - 12),
+  };
+};
+
 function App() {
   // Estado para los valores de los inputs numéricos de los combos
   const [inputNacionalidad, setInputNacionalidad] = useState<string>("");
@@ -84,7 +145,7 @@ function App() {
     onAceptar: () => void;
   } | null>(null);
   // Estado para mostrar el resultado del cálculo de habilidades
-  const [resultadoHabilidades, setResultadoHabilidades] = useState<HabilidadesResultado | null>(null);
+  const [habilidadesVisibles, setHabilidadesVisibles] = useState(false);
   const [razas, setRazas] = useState<Raza[]>([]);
   const [clases, setClases] = useState<Clase[]>([]);
   const [nacionalidades, setNacionalidades] = useState<Nacionalidad[]>([]);
@@ -138,11 +199,31 @@ function App() {
   // Estado para las limitaciones de la clase actual
   const [limitaciones, setLimitaciones] = useState<LimitacionCaracteristica[]>([]);
 
+  // Las habilidades no se guardan como instantánea: se derivan siempre de las
+  // tiradas actuales. Así, editar una tirada a mano, rerrollear una
+  // característica o generar tiradas nuevas deja las habilidades exportadas en
+  // coherencia con las características que se exportan.
+  // Solo se calculan si todas las características tienen tirada: con valores
+  // sueltos las habilidades derivadas serían engañosas.
+  const tiradasCompletas = useMemo(() => {
+    const claves = Object.keys(resultado ?? {});
+    return claves.length > 0 && claves.every((car) => (tiradas[car] ?? "").trim() !== "");
+  }, [resultado, tiradas]);
+  const resultadoHabilidades = useMemo<HabilidadesResultado | null>(
+    () =>
+      habilidadesVisibles && tiradasCompletas
+        ? calcularHabilidades(tiradas, claseSeleccionada)
+        : null,
+    [habilidadesVisibles, tiradasCompletas, tiradas, claseSeleccionada],
+  );
+
   // Limpia las tiradas y las marcas de corrección (la ficha empieza de nuevo).
   const limpiarTiradas = () => {
     setTiradas({});
     setTiradasTachadas({});
     setTiradasPulso({});
+    // Sin tiradas no hay habilidades que mostrar ni que exportar.
+    setHabilidadesVisibles(false);
   };
 
   // Función para manejar cambios en inputs con validación de límites
@@ -284,60 +365,9 @@ function App() {
       return siguiente;
     });
 
-    // Calcular habilidades automáticamente
-    // --- Copia de la lógica del botón Calcular habilidades ---
-    const fuerza = parseInt(nuevasTiradas["Fuerza"] || "0", 10);
-    let bonusCC = "";
-    if (fuerza >= 18 && fuerza <= 23) bonusCC = "+1";
-    else if (fuerza >= 24 && fuerza <= 30) bonusCC = "+1D4";
-    else if (fuerza >= 31 && fuerza <= 38) bonusCC = "+1D6";
-    else if (fuerza >= 39 && fuerza <= 45) bonusCC = "+1D10";
-    else if (fuerza >= 46) bonusCC = "+2D6";
-    else bonusCC = "Sin bonus";
-
-    const destreza = parseInt(nuevasTiradas["Destreza"] || "0", 10);
-    const sumaAA = fuerza + destreza;
-    let bonusAA = "NO TIENE";
-    if (
-      claseSeleccionada &&
-      CLASES_BONUS_AA.some((c) => claseSeleccionada.nombre.toUpperCase() === c.toUpperCase())
-    ) {
-      if (sumaAA >= 0 && sumaAA <= 24) bonusAA = "Nada";
-      else if (sumaAA >= 25 && sumaAA <= 40) bonusAA = "+1D4";
-      else if (sumaAA >= 41 && sumaAA <= 52) bonusAA = "+2D4";
-      else if (sumaAA >= 53) bonusAA = "2D4+1";
-    }
-
-    const int = parseInt(nuevasTiradas["Inteligencia"] || "0", 10);
-    const con = parseInt(nuevasTiradas["Constitución"] || "0", 10);
-    const pod = parseInt(nuevasTiradas["Poder"] || "0", 10);
-    const car = parseInt(nuevasTiradas["Carisma"] || "0", 10);
-    const tam = parseInt(nuevasTiradas["Tamaño"] || "0", 10);
-
-    let conocimiento = 0;
-    if (int >= 1 && int <= 10) conocimiento = int;
-    else if (int >= 11 && int <= 18) conocimiento = int + 20;
-    else if (int >= 19) conocimiento = int + 30;
-
-    const percepcion = int + destreza + 10;
-    const comunicacion = Math.floor(con / 2) + int + pod + car - 5;
-    const agilidad = destreza * 2 + int + pod - tam - 5;
-    const manipulacion = int * 2 + destreza + car - 15;
-    const discrecion = int + Math.floor(fuerza / 2) + pod + destreza - tam - 5;
-    const saludMental = pod + car + int + 40 - con;
-    const puntosVida = Math.max(1, con + tam - 12);
-    setResultadoHabilidades({
-      bonusCC: `Cuerpo a cuerpo: ${bonusCC}`,
-      bonusAA: `A distancia: ${bonusAA}`,
-      conocimiento,
-      percepcion,
-      comunicacion,
-      agilidad,
-      manipulacion,
-      discrecion,
-      saludMental,
-      puntosVida,
-    });
+    // Las habilidades se recalculan a partir de las tiradas nuevas para que
+    // nunca describan unas tiradas distintas de las que se exportan.
+    setHabilidadesVisibles(true);
   };
 
   useEffect(() => {
@@ -489,9 +519,13 @@ function App() {
   // nueva, ya rellena con los datos del personaje que se acaba de calcular.
   const abrirFichaRellena = () => {
     if (!resultadoHabilidades) return;
+    // Se recalculan aquí las habilidades a partir de las tiradas del momento:
+    // así la ficha no puede combinar características nuevas con habilidades
+    // calculadas sobre tiradas anteriores.
+    const habilidades = calcularHabilidades(tiradas, claseSeleccionada);
     const payload = construirFicha({
       tiradas,
-      habilidades: resultadoHabilidades,
+      habilidades,
       raza: razaSeleccionada,
       clase: claseSeleccionada,
       nacionalidad: nacionalidadSeleccionada,
@@ -564,7 +598,7 @@ function App() {
                   onChange={(e: SelectChangeEvent) => {
                     const r = razas.find((r) => r.nombre === e.target.value);
                     setRazaSeleccionada(r || null);
-                    setResultadoHabilidades(null); // Oculta resultados de habilidades
+                    setHabilidadesVisibles(false); // Oculta resultados de habilidades
                     setNacionalidadSeleccionada(null); // Deselecciona nacionalidad al cambiar raza
                     if (r && RAZAS_SIN_CLASE.includes(r.nombre.toUpperCase())) {
                       setClaseSeleccionada(null);
@@ -591,7 +625,7 @@ function App() {
                     const idx = Math.floor(Math.random() * razas.length);
                     const r = razas[idx];
                     setRazaSeleccionada(r);
-                    setResultadoHabilidades(null);
+                    setHabilidadesVisibles(false);
                     setNacionalidadSeleccionada(null);
                     if (esRazaSinClase(r)) {
                       setClaseSeleccionada(null);
@@ -623,7 +657,7 @@ function App() {
                     const c = clases.find((c) => c.nombre === e.target.value);
                     setClaseSeleccionada(c || null);
                     limpiarTiradas(); // Limpiar tiradas al cambiar la clase
-                    setResultadoHabilidades(null); // Oculta resultados de habilidades
+                    setHabilidadesVisibles(false); // Oculta resultados de habilidades
                     setNacionalidadSeleccionada(null); // Deselecciona nacionalidad
                     setOrigenSeleccionado(null); // Limpia el origen seleccionado
                   }}
@@ -650,7 +684,7 @@ function App() {
                     const c = clases[idx];
                     setClaseSeleccionada(c);
                     limpiarTiradas();
-                    setResultadoHabilidades(null);
+                    setHabilidadesVisibles(false);
                     setNacionalidadSeleccionada(null);
                     setOrigenSeleccionado(null);
                     setMensaje(`Clase aleatoria: ${c.nombre}`);
@@ -685,7 +719,7 @@ function App() {
                     const n = nacionalidades.find((n) => n.nombre === e.target.value);
                     setNacionalidadSeleccionada(n || null);
                     limpiarTiradas(); // Limpiar tiradas al cambiar nacionalidad
-                    setResultadoHabilidades(null); // Oculta resultados de habilidades
+                    setHabilidadesVisibles(false); // Oculta resultados de habilidades
                     setOrigenSeleccionado(null); // Limpia origen al cambiar nacionalidad
                     setInputNacionalidad(""); // Limpiar input de nacionalidad siempre que cambie el combo
                     setInputOrigen(""); // Limpiar input de origen también
@@ -731,7 +765,7 @@ function App() {
                       }
                       setNacionalidadSeleccionada(resultado || null);
                       limpiarTiradas();
-                      setResultadoHabilidades(null);
+                      setHabilidadesVisibles(false);
                       setOrigenSeleccionado(null);
                       if (e.target.value === "") setInputNacionalidad("");
                     }}
@@ -773,7 +807,7 @@ function App() {
                     if (encontrado) {
                       setNacionalidadSeleccionada(encontrado);
                       limpiarTiradas();
-                      setResultadoHabilidades(null);
+                      setHabilidadesVisibles(false);
                       setOrigenSeleccionado(null);
                       setMensaje(`Tirada: ${tirada} → Nacionalidad: ${encontrado.nombre}`);
                     } else {
@@ -810,7 +844,7 @@ function App() {
                     const o = origenesFiltrados.find((o) => o.nombre === e.target.value);
                     setOrigenSeleccionado(o || null);
                     limpiarTiradas(); // Limpiar tiradas al cambiar origen
-                    setResultadoHabilidades(null); // Oculta resultados de habilidades
+                    setHabilidadesVisibles(false); // Oculta resultados de habilidades
                     setInputOrigen(""); // Limpiar input de origen siempre que cambie el combo
                   }}
                   disabled={!nacionalidadSeleccionada}
@@ -868,7 +902,7 @@ function App() {
                         );
                         setOrigenSeleccionado(origenObj || null);
                         limpiarTiradas();
-                        setResultadoHabilidades(null);
+                        setHabilidadesVisibles(false);
                         if (e.target.value === "") setInputOrigen("");
                       }
                     }}
@@ -923,7 +957,7 @@ function App() {
                       if (origenObj) {
                         setOrigenSeleccionado(origenObj);
                         limpiarTiradas();
-                        setResultadoHabilidades(null);
+                        setHabilidadesVisibles(false);
                         setMensaje(`Tirada: ${tirada} → Origen: ${origenObj.nombre}`);
                       } else {
                         setMensaje(
@@ -1102,80 +1136,11 @@ function App() {
                 </button>
                 <button
                   className="ficha-habilidades-btn"
-                  disabled={
-                    Object.keys(resultado || {}).length === 0 ||
-                    Object.entries(resultado || {}).some(([car]) => !tiradas[car])
-                  }
+                  disabled={!tiradasCompletas}
                   onClick={() => {
-                    // Cálculo de habilidades a partir de las tiradas ingresadas
-                    // Cálculo del bonus de fuerza CC
-                    const fuerza = parseInt(tiradas["Fuerza"] || "0", 10);
-                    let bonusCC = "";
-                    if (fuerza >= 18 && fuerza <= 23) bonusCC = "+1";
-                    else if (fuerza >= 24 && fuerza <= 30) bonusCC = "+1D4";
-                    else if (fuerza >= 31 && fuerza <= 38) bonusCC = "+1D6";
-                    else if (fuerza >= 39 && fuerza <= 45) bonusCC = "+1D10";
-                    else if (fuerza >= 46) bonusCC = "+2D6";
-                    else bonusCC = "Sin bonus";
-
-                    // Cálculo del bonus de fuerza AA (solo ciertas clases)
-                    const destreza = parseInt(tiradas["Destreza"] || "0", 10);
-                    const sumaAA = fuerza + destreza;
-                    let bonusAA = "NO TIENE";
-                    if (
-                      claseSeleccionada &&
-                      CLASES_BONUS_AA.some((c) => claseSeleccionada.nombre.toUpperCase() === c.toUpperCase())
-                    ) {
-                      if (sumaAA >= 0 && sumaAA <= 24) bonusAA = "Nada";
-                      else if (sumaAA >= 25 && sumaAA <= 40) bonusAA = "+1D4";
-                      else if (sumaAA >= 41 && sumaAA <= 52) bonusAA = "+2D4";
-                      else if (sumaAA >= 53) bonusAA = "2D4+1";
-                    }
-
-                    // Obtener todas las características necesarias
-                    const int = parseInt(tiradas["Inteligencia"] || "0", 10);
-                    const con = parseInt(tiradas["Constitución"] || "0", 10);
-                    const pod = parseInt(tiradas["Poder"] || "0", 10);
-                    const car = parseInt(tiradas["Carisma"] || "0", 10);
-                    const tam = parseInt(tiradas["Tamaño"] || "0", 10);
-
-                    // CONOCIMIENTO
-                    let conocimiento = 0;
-                    if (int >= 1 && int <= 10) conocimiento = int;
-                    else if (int >= 11 && int <= 18) conocimiento = int + 20;
-                    else if (int >= 19) conocimiento = int + 30;
-
-                    // PERCEPCION
-                    const percepcion = int + destreza + 10;
-
-                    // COMUNICACIÓN
-                    const comunicacion = Math.floor(con / 2) + int + pod + car - 5;
-
-                    // AGILIDAD
-                    const agilidad = destreza * 2 + int + pod - tam - 5;
-
-                    // MANIPULACION
-                    const manipulacion = int * 2 + destreza + car - 15;
-
-                    // DISCRECION
-                    const discrecion = int + Math.floor(fuerza / 2) + pod + destreza - tam - 5;
-
-                    // SALUD MENTAL
-                    const saludMental = pod + car + int + 40 - con;
-
-                    // Mostrar todos los resultados
-                    setResultadoHabilidades({
-                      bonusCC: `Cuerpo a cuerpo: ${bonusCC}`,
-                      bonusAA: `A distancia: ${bonusAA}`,
-                      conocimiento,
-                      percepcion,
-                      comunicacion,
-                      agilidad,
-                      manipulacion,
-                      discrecion,
-                      saludMental,
-                      puntosVida: Math.max(1, con + tam - 12),
-                    });
+                    // Las habilidades se derivan de las tiradas actuales, así que
+                    // solo hace falta pedir que se muestren.
+                    setHabilidadesVisibles(true);
                   }}
                   aria-label="Calcular habilidades"
                 >
@@ -1326,7 +1291,7 @@ function App() {
 function FechaActualizacion() {
   return (
     <div className="fecha-actualizacion">
-      <div>Última actualización: 11 de Octubre de 2026</div>
+      <div>Última actualización: 16 de Diciembre de 2026</div>
       <div className="github-link-wrapper">
         <a
           href="https://github.com/Yeicogm/StromRol"
