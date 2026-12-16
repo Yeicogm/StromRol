@@ -83,20 +83,21 @@ export default function BonificacionesTotales({ raza, clase, origen }: Props) {
   if (Object.keys(bonificacionesTotales).length === 0) return null;
 
   return (
-    <div className="ficha-resultado">
-      <h3 className="ficha-resultado-title">
-        Total de Bonificaciones (Raza + Clase + Origen):
+    <section className="ficha-hoja">
+      <h3 className="ficha-hoja-titulo">
+        Total de bonificaciones (raza + clase + origen)
       </h3>
-      <ul className="ficha-resultado-list">
+      <ul className="ficha-renglones">
         {Object.entries(bonificacionesTotales).map(([habilidad, total]) => (
-          <li key={habilidad} className="ficha-resultado-item">
-            <b className="ficha-resultado-carac">{habilidad}:</b>{" "}
-            <span className="raza-chip raza-chip-success bonificacion-chip">
+          <li key={habilidad} className="ficha-renglon">
+            <span className="ficha-renglon-etiqueta">{habilidad}</span>
+            <span className="ficha-renglon-lider" aria-hidden></span>
+            <span className="ficha-renglon-valor">
               {total > 0 ? `+${total}` : total}
             </span>
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
