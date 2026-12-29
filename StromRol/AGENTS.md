@@ -21,9 +21,11 @@ data under `public/`.
 | `src/logic/logica.ts`          | Pure game-rule logic: dice parsing, variations, limitations, totals. Keep this file **pure** (no DOM, no React).                         |
 | `src/logic/ficha.ts`           | Pure mapping from the generated character to the printable sheet (`public/ficha_strom.html`): fills fields and encodes the payload for the URL. |
 | `src/interfaces/`              | One TS file per domain object. JSDoc on every public type.                                                                               |
-| `src/Info/spells.json`         | Spell data, translation in progress. See `src/Info/TRANSLATION_PROGRESS.md`.                                                             |
-| `public/*.json`                | Runtime-loaded data: `Razas`, `Clases`, `Nacionalidad`, `Origen`, `Exitos`. Also copied verbatim to `docs/` by Vite.                     |
+| `src/Info/spells.json`         | Spell data, translation in progress. See `src/Info/traduccion_ljs.md` for the operational guide.                           |
+| `src/Info/traduccion_ljs.md`  | Step-by-step guide for translating the 486 LJS spell descriptions (commands, batch workflow).                                |
+| `public/*.json`                | Runtime-loaded data: `Razas`, `Clases`, `Nacionalidad`, `Origen`, `Exitos`, `dnd_2e_spells_es`. Also copied verbatim to `docs/` by Vite. |
 | `public/ficha_strom.html`     | Printable character sheet (standalone page, no build step). **Source of truth — edit it here, never in `docs/`.** The generator opens it with `#ficha=<payload>`; the page fills itself and then clears the fragment. |
+| `public/CNAME`                | Custom domain for GitHub Pages (`www.stromrol.es`). Copied to `docs/CNAME` by the build — **must live in `public/`**, since the build wipes `docs/`. |
 
 ---
 
@@ -177,18 +179,21 @@ Exitos.json       → { personajes: [{ jugador, nombrePersonaje, raza, clases, n
 
 ---
 
-## Python scripts under `scripts/`
+## Helper scripts under `scripts/`
 
-| File                        | Purpose                                                                                                  |
-| --------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `fix_spell12.py`            | One-shot replace of `description` for spell `id == 12` in `src/Info/spells.json`                         |
-| `sanitize_json.py`          | Strips non-printable ASCII control chars from `spells.json` (keeps TAB=9, LF=10, CR=13)                  |
-| `translate_spells_batch.py` | Dictionary-driven translator. `MAPPING: { id: { name, description } }`. Creates a `.bak` before writing. |
+These are **Node.js** (`.mjs`), not Python.
 
-`src/Info/TRANSLATION_PROGRESS.md` tracks batch progress — read it before resuming translation work to know
-the next pending `id` (currently `501+`).
+| File                             | Purpose                                                                                                                          |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `add_fuente_strom.mjs`           | Adds the `fuente_strom` field to the 486 spells with full stats. Already executed.                                                |
+| `translate_ljs_descriptions.mjs` | Applies EN→ES translation patches to `public/dnd_2e_spells_es.json`. Touches only `descripcion`/`idioma_descripcion`. Idempotent. |
+| `extract_lote.mjs`               | Extracts a batch of spells for manual translation.                                                                                |
 
-Run with `python .\scripts\<file>.py` from the inner folder.
+Run with `node .\scripts\<file>.mjs` from the inner folder. `translate_ljs_descriptions.mjs` writes
+`public/dnd_2e_spells_es.json` and creates a `.bak` next to it — **do not use the `.bak` to restore**.
+
+`src/Info/traduccion_ljs.md` is the operational guide for the 486-spell LJS translation (batch workflow, verification
+commands, current progress) — read it before resuming translation work.
 
 ---
 

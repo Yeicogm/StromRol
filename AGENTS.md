@@ -49,6 +49,11 @@ Always `cd StromRol` first.
 The build outputs to `../docs/` (relative to inner folder) and the `postbuild` script creates
 `../docs/.nojekyll`.
 
+Because `docs/` lives outside the Vite project root, `vite.config.ts` sets `build.emptyOutDir: true` — without it
+Vite refuses to empty the folder (it warns on every build) and old hashed bundles pile up forever. The same config
+fixes stable output filenames (`assets/app.js`, `assets/index.css`) instead of content hashes, so `docs/index.html`
+does not change on every build and branches no longer conflict on it when merging.
+
 ---
 
 ## Deploy pipeline (auto)
@@ -70,9 +75,13 @@ Consequences:
 - ⚠️ **A failing `tsc -b` aborts the commit.** Fix type errors before committing; don't bypass with
   `--no-verify`.
 - ✅ It is normal to see `docs/` change in commits after editing source.
+- ⚠️ **Anything that must survive a rebuild belongs in `StromRol/public/`, not in `docs/`.** The build wipes
+  `docs/` before writing the new output, so hand-placed files there would be lost. `docs/CNAME` (the custom domain
+  for GitHub Pages) is therefore kept as `StromRol/public/CNAME` and copied over automatically.
 
-Public URL: <https://www.stromrol.es/> (see [`docs/CNAME`](docs/CNAME)). The `README.md` mentions a
-`yeicogm.github.io` URL — that is **stale**; the CNAME is the source of truth.
+Public URL: <https://www.stromrol.es/> (see [`StromRol/public/CNAME`](StromRol/public/CNAME), copied to
+`docs/CNAME` at build time). The `README.md` mentions a `yeicogm.github.io` URL — that is **stale**; the CNAME is
+the source of truth.
 
 ---
 
