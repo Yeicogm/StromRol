@@ -21,49 +21,110 @@ export function parseDados(dado: string): number {
   return total + modificador;
 }
 
+/**
+ * Una variación es "fija" cuando asigna un valor absoluto sin operador '+' ni '-'.
+ * Ejemplo: "PODER 5D8" del Hechicero. En ese caso el valor sustituye por
+ * completo al de la raza y no admite ningún dado adicional posterior
+ * (ni de la clase ni de la nacionalidad).
+ */
+export function esValorFijo(cambio: string): boolean {
+  return !/[+-]/.test(cambio);
+}
+
+/**
+ * Parsea una variación de característica al formato { atributo, cambio }.
+ * Acepta "Inteligencia +1", "+1D PODER", "PODER 5D8", "-2 INTELIGENCIA", etc.
+ */
+function parsearVariacion(
+  variacion: string,
+): { atributo: NombreCaracteristica; cambio: string } | null {
+  let match = variacion.match(
+    /^([\wÁÉÍÓÚÜÑáéíóúüñ]+)\s*([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)$/i,
+  );
+
+  if (!match) {
+    match = variacion.match(
+      /^([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)\s+([\wÁÉÍÓÚÜÑáéíóúüñ]+)$/i,
+    );
+    if (match) {
+      const temp = match[1];
+      match[1] = match[2];
+      match[2] = temp;
+    }
+  }
+
+  if (!match) return null;
+
+  const atributo = match[1];
+  const cambio = match[2].trim();
+
+  const nombreNormalizado =
+    MAPEO_CARACTERISTICAS[atributo.toUpperCase()] ||
+    MAPEO_CARACTERISTICAS[atributo];
+  if (!nombreNormalizado) return null;
+
+  return { atributo: nombreNormalizado, cambio };
+}
+
+/**
+ * Devuelve el conjunto de características cuyo valor queda FIJO (asignación
+ * absoluta sin '+'/'-') según las variaciones indicadas.
+ * Ejemplo: "PODER 5D8" -> { Poder }. Esas características no admiten sumas
+ * de dados adicionales (ni de la clase ni de la nacionalidad).
+ */
+export function obtenerCaracteristicasFijas(
+  variaciones?: string[],
+): Set<NombreCaracteristica> {
+  const fijas = new Set<NombreCaracteristica>();
+  if (!variaciones || variaciones.length === 0) return fijas;
+
+  for (const variacion of variaciones) {
+    const parseada = parsearVariacion(variacion);
+    if (parseada && esValorFijo(parseada.cambio)) {
+      fijas.add(parseada.atributo);
+    }
+  }
+
+  return fijas;
+}
+
 export function aplicarVariaciones(
   caracteristicas: Caracteristicas,
   variaciones: string[] | undefined,
+  /**
+   * Características con valor fijo. Se Ignora cualquier variación posterior
+   * que intente sumarles dados. El conjunto se actualiza con las nuevas
+   * características que queden fijadas durante la propia aplicación.
+   */
+  fijas?: Set<NombreCaracteristica>,
 ): Caracteristicas {
   if (!variaciones || variaciones.length === 0) return caracteristicas;
 
   const nuevasCaracteristicas = { ...caracteristicas };
+  // Características bloqueadas: su valor ya es definitivo, no se les suman dados.
+  const bloqueadas = fijas ?? new Set<NombreCaracteristica>();
 
   for (const variacion of variaciones) {
-    // Ejemplo: "Inteligencia +1", "Destreza +1D", "PODER +2D6", "-2 INTELIGENCIA", etc.
-    let match = variacion.match(
-      /^([\wÁÉÍÓÚÜÑáéíóúüñ]+)\s*([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)$/i,
-    );
-
-    if (!match) {
-      match = variacion.match(
-        /^([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)\s+([\wÁÉÍÓÚÜÑáéíóúüñ]+)$/i,
-      );
-      if (match) {
-        const temp = match[1];
-        match[1] = match[2];
-        match[2] = temp;
-      }
-    }
-
-    if (!match) {
+    // Ejemplo: "Inteligencia +1", "Destreza +1D", "PODER 5D8", "-2 INTELIGENCIA", etc.
+    const parseada = parsearVariacion(variacion);
+    if (!parseada) {
       continue;
     }
-    const atributo = match[1];
-    const cambio = match[2];
 
-    const nombreNormalizado =
-      MAPEO_CARACTERISTICAS[atributo.toUpperCase()] ||
-      MAPEO_CARACTERISTICAS[atributo];
-    if (!nombreNormalizado) {
-      continue;
-    }
+    const nombreNormalizado = parseada.atributo;
+    const cambio = parseada.cambio;
 
     const actual = nuevasCaracteristicas[nombreNormalizado] || "";
 
-    // Si la variación NO contiene operador '+' ni '-', reemplaza el valor
-    if (!cambio.includes("+") && !cambio.includes("-")) {
+    // Variación fija (sin '+' ni '-'): reemplaza el valor y lo bloquea
+    if (esValorFijo(cambio)) {
       nuevasCaracteristicas[nombreNormalizado] = cambio;
+      bloqueadas.add(nombreNormalizado);
+      continue;
+    }
+
+    // Si la característica ya tiene un valor fijo, no se le suma ningún dado más
+    if (bloqueadas.has(nombreNormalizado)) {
       continue;
     }
 
@@ -94,8 +155,10 @@ export function aplicarVariaciones(
         const cambioStr = cambio.trim().replace(/^\+/, "");
         // Si ya contiene la expresión, no duplicar
         if (!actualStr.includes(cambioStr)) {
-          nuevasCaracteristicas[nombreNormalizado] =
-            `${actualStr}+${cambioStr}`;
+          // Un término negativo se engancha directamente (evita "2D6+-2D4")
+          nuevasCaracteristicas[nombreNormalizado] = cambioStr.startsWith("-")
+            ? `${actualStr}${cambioStr}`
+            : `${actualStr}+${cambioStr}`;
         }
       }
       continue;
@@ -152,29 +215,11 @@ export function extraerCambiosMap(
 
   for (const variacion of variaciones) {
     // Reusar la misma lógica de parseo que en aplicarVariaciones
-    let match = variacion.match(
-      /^([\wÁÉÍÓÚÜÑáéíóúüñ]+)\s*([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)$/i,
-    );
+    const parseada = parsearVariacion(variacion);
+    if (!parseada) continue;
 
-    if (!match) {
-      match = variacion.match(
-        /^([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)\s+([\wÁÉÍÓÚÜÑáéíóúüñ]+)$/i,
-      );
-      if (match) {
-        const temp = match[1];
-        match[1] = match[2];
-        match[2] = temp;
-      }
-    }
-
-    if (!match) continue;
-    const atributo = match[1];
-    const cambio = match[2].trim();
-
-    const nombreNormalizado =
-      MAPEO_CARACTERISTICAS[atributo.toUpperCase()] ||
-      MAPEO_CARACTERISTICAS[atributo];
-    if (!nombreNormalizado) continue;
+    const nombreNormalizado = parseada.atributo;
+    const cambio = parseada.cambio;
 
     if (mapa[nombreNormalizado]) {
       // Evitar duplicados básicos y concatenar con '+' si hace falta
@@ -191,72 +236,53 @@ export function extraerCambiosMap(
 }
 
 /**
- * Calcula una expresión total normalizada a partir de tokens (ej: ['3D6','+1D6','+2'])
+ * Formatea una variación para mostrarla en el desglose.
+ * Si es '+1D' (sin caras) infiere las caras del valor base.
  */
-export function computeTotalExpression(
-  terms: string[],
-  baseFaces?: string | null,
-): string {
-  const diceTotals: Record<string, number> = {};
-  let modifierTotal = 0;
+function formatearVariacion(variacion: string, base: string): string {
+  let fmt = variacion;
+  const matchPlusD = fmt.match(/^([+-]?\d+)D$/i);
+  const baseFaces = base ? (base.match(/D(\d+)/i) || [])[1] : undefined;
+  if (matchPlusD && baseFaces) fmt = `${matchPlusD[1]}D${baseFaces}`;
+  if (!/^[+-]/.test(fmt) && /^\d/.test(fmt)) fmt = `+${fmt}`;
+  return fmt.replace(/^\+/, "");
+}
 
-  function handleToken(token: string) {
-    token = token.trim();
-    if (!token) return;
-    // Descomponer tokens compuestos si existen (ej: '3D6+1')
-    const subTokens = token.match(/([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)/g);
-    if (subTokens && subTokens.length > 1) {
-      for (const st of subTokens) handleToken(st);
-      return;
-    }
+/**
+ * Calcula los valores finales de las características aplicando, en el mismo
+ * orden que el generador: raza -> clase -> límites MIN/MAX -> nacionalidad.
+ * Respeta los valores fijos (p.ej. "PODER 5D8" del Hechicero): sustituyen al
+ * valor de la raza y no admiten ningún dado adicional.
+ */
+function calcularValoresFinales(
+  raza: Raza,
+  clase?: {
+    variacion_caracteristicas?: string[];
+    variacion_caracMINMAX?: string[];
+  },
+  variacionesNacionalidad?: string[],
+): {
+  claseSinLimites: Caracteristicas;
+  claseConLimites: Caracteristicas;
+  finales: Caracteristicas;
+} {
+  const base = (raza.caracteristicas || {}) as Caracteristicas;
+  const variacionesClase = clase?.variacion_caracteristicas;
+  // Características con valor fijo (p.ej. "PODER 5D8" del Hechicero)
+  const fijas = obtenerCaracteristicasFijas(variacionesClase);
 
-    // Dice con caras: +1D6, -2D8, 3D6
-    const diceMatch = token.match(/^([+-]?)(\d+)D(\d+)$/i);
-    if (diceMatch) {
-      const sign = diceMatch[1] === "-" ? -1 : 1;
-      const count = parseInt(diceMatch[2], 10) * sign;
-      const faces = diceMatch[3];
-      diceTotals[faces] = (diceTotals[faces] || 0) + count;
-      return;
-    }
+  const claseSinLimites = aplicarVariaciones(base, variacionesClase, fijas);
+  const limitaciones = obtenerLimitacionesClase(clase);
+  const claseConLimites =
+    limitaciones.length > 0
+      ? aplicarLimitaciones(claseSinLimites, limitaciones, fijas)
+      : claseSinLimites;
+  const finales =
+    variacionesNacionalidad && variacionesNacionalidad.length > 0
+      ? aplicarVariaciones(claseConLimites, variacionesNacionalidad, fijas)
+      : claseConLimites;
 
-    // Dice sin caras (ej: +1D) - intentar inferir de base
-    const diceNoFaces = token.match(/^([+-]?)(\d+)D$/i);
-    if (diceNoFaces && baseFaces) {
-      const sign = diceNoFaces[1] === "-" ? -1 : 1;
-      const count = parseInt(diceNoFaces[2], 10) * sign;
-      diceTotals[baseFaces] = (diceTotals[baseFaces] || 0) + count;
-      return;
-    }
-
-    // Modificador simple: +2, -1
-    const modMatch = token.match(/^([+-]?\d+)$/);
-    if (modMatch) {
-      modifierTotal += parseInt(modMatch[1], 10);
-      return;
-    }
-  }
-
-  for (const t of terms) handleToken(t);
-
-  const parts: string[] = [];
-  // Ordenar caras por valor numérico descendente para consistencia
-  const facesKeys = Object.keys(diceTotals).sort(
-    (a, b) => parseInt(b) - parseInt(a),
-  );
-  for (const f of facesKeys) {
-    const cnt = diceTotals[f];
-    if (!cnt) continue;
-    parts.push(`${cnt}D${f}`);
-  }
-  if (modifierTotal !== 0) parts.push(`${modifierTotal}`);
-
-  if (parts.length === 0) return "";
-  let expr = parts.join("+");
-  // Normalizar signos: '+-' -> '-', '++' -> '+'
-  expr = expr.replace(/\+-/g, "-");
-  expr = expr.replace(/\+\+/g, "+");
-  return expr;
+  return { claseSinLimites, claseConLimites, finales };
 }
 
 /**
@@ -293,47 +319,34 @@ export function construirDesgloseDados(
 
   const resultado: Record<string, string> = {};
 
+  // Valores finales (raza -> clase -> límites MIN/MAX -> nacionalidad)
+  const { claseSinLimites, claseConLimites, finales } = calcularValoresFinales(
+    raza,
+    clase,
+    nacionalVariacionesArray as string[] | undefined,
+  );
+
   for (const attr of atributos) {
     const b = (base as unknown as Record<string, string>)[attr] || "";
     const c = cambiosClase[attr] || "";
     const n = cambiosNacion[attr] || "";
 
+    // ¿La clase o la nacionalidad fijan el valor de esta característica?
+    const claseFija = Boolean(c) && esValorFijo(c);
+    const nacionFija = Boolean(n) && esValorFijo(n);
+
     const partes: string[] = [];
-    const tokensForTotal: string[] = [];
 
-    if (b) {
-      partes.push(`${b} (raza)`);
-      const bTokens = b.match(/([+-]?\d+D\d+|[+-]?\d+)/g) || [];
-      tokensForTotal.push(...bTokens);
-    }
-
-    if (c) {
-      let cFmt = c;
-      // Si es '+1D' o '1D' sin caras, intentar inferir caras desde b (ej: 3D6)
-      const matchPlusD = c.match(/^([+-]?\d+)D$/i);
-      const baseFaces = b ? (b.match(/D(\d+)/i) || [])[1] : undefined;
-      if (matchPlusD && baseFaces) {
-        const inc = matchPlusD[1];
-        cFmt = `${inc}D${baseFaces}`;
-      }
-      // Añadir signo + si es positivo y no tiene signo
-      if (!/^[+-]/.test(cFmt) && /^\d/.test(cFmt)) cFmt = `+${cFmt}`;
-      // Mostrar sin '+' redundante (evitar '+ +1D6')
-      partes.push(`${cFmt.replace(/^\+/, "")} (clase)`);
-      tokensForTotal.push(cFmt);
-    }
-
-    if (n) {
-      let nFmt = n;
-      const matchPlusD = n.match(/^([+-]?\d+)D$/i);
-      const baseFaces = b ? (b.match(/D(\d+)/i) || [])[1] : undefined;
-      if (matchPlusD && baseFaces) {
-        const inc = matchPlusD[1];
-        nFmt = `${inc}D${baseFaces}`;
-      }
-      if (!/^[+-]/.test(nFmt) && /^\d/.test(nFmt)) nFmt = `+${nFmt}`;
-      partes.push(`${nFmt.replace(/^\+/, "")} (nacionalidad)`);
-      tokensForTotal.push(nFmt);
+    if (nacionFija) {
+      // La nacionalidad se aplica la última: su valor absoluto prevalece.
+      partes.push(`${n} (nacionalidad)`);
+    } else if (claseFija) {
+      // Valor fijo de clase: sustituye a la raza y bloquea sumas posteriores.
+      partes.push(`${c} (clase)`);
+    } else {
+      if (b) partes.push(`${b} (raza)`);
+      if (c) partes.push(`${formatearVariacion(c, b)} (clase)`);
+      if (n) partes.push(`${formatearVariacion(n, b)} (nacionalidad)`);
     }
 
     if (partes.length === 0) {
@@ -342,38 +355,14 @@ export function construirDesgloseDados(
       // Unir y limpiar combinaciones como '+ -' a '- '
       let str = partes.join(" + ");
       str = str.replace(/\+\s+-/g, "- ");
-      // Calcular total a partir de tokens normalizados
-      const baseFaces = b ? (b.match(/D(\d+)/i) || [])[1] : null;
-      const totalExpr = computeTotalExpression(tokensForTotal, baseFaces);
-      // Aplicar limitaciones MIN de la clase si existen (ej: MIN PODER 5D)
-      const limitaciones = obtenerLimitacionesClase(clase);
-      let adjustedTotal = totalExpr;
-      const minLimit = limitaciones.find(
-        (l) => l.caracteristica === attr && l.tipo === "MIN" && l.dados,
-      );
-      if (adjustedTotal && minLimit) {
-        const diceOnly = adjustedTotal.match(/^([+-]?)?(\d+)D(\d+)([+-]\d+)?$/);
-        if (diceOnly) {
-          const cnt = parseInt(diceOnly[2], 10);
-          const faces = diceOnly[3];
-          const mod = diceOnly[4] ? diceOnly[4] : "";
-          if (minLimit.dados && cnt < minLimit.dados) {
-            const prev = adjustedTotal;
-            adjustedTotal = `${minLimit.dados}D${faces}${mod}`;
-            console.log(
-              `[Aplicando límite MIN en desglose]`,
-              attr,
-              `${prev} -> ${adjustedTotal}`,
-            );
-          }
-        }
-      }
-      if (adjustedTotal) {
-        const marcado =
-          totalExpr && adjustedTotal !== totalExpr
-            ? `${adjustedTotal} ℹ`
-            : adjustedTotal;
-        str = `${str} (TOTAL: ${marcado})`;
+      // Expresión final de la tirada
+      const expresion = (finales as unknown as Record<string, string>)[attr] || "";
+      if (expresion) {
+        // ℹ indica que se aplicó un límite MIN de la clase
+        const minAplicado =
+          (claseConLimites as unknown as Record<string, string>)[attr] !==
+          (claseSinLimites as unknown as Record<string, string>)[attr];
+        str = `${str} (TOTAL: ${minAplicado ? `${expresion} ℹ` : expresion})`;
       }
       resultado[attr] = str;
     }
@@ -422,70 +411,34 @@ export function construirDesgloseEstructurado(
     { raza?: string; clase?: string; nacionalidad?: string; total?: string }
   > = {};
 
+  // Valores finales (raza -> clase -> límites MIN/MAX -> nacionalidad)
+  const { claseSinLimites, claseConLimites, finales } = calcularValoresFinales(
+    raza,
+    clase,
+    nacionalVariacionesArray as string[] | undefined,
+  );
+
   for (const attr of atributos) {
     const b = (base as unknown as Record<string, string>)[attr] || "";
     const c = cambiosClase[attr] || "";
     const n = cambiosNacion[attr] || "";
 
-    const tokensForTotal: string[] = [];
-
-    if (b) {
-      tokensForTotal.push(...(b.match(/([+-]?\d+D\d+|[+-]?\d+)/g) || []));
-    }
+    // ¿La clase o la nacionalidad fijan el valor de esta característica?
+    const claseFija = Boolean(c) && esValorFijo(c);
+    const nacionFija = Boolean(n) && esValorFijo(n);
 
     let cFmt = "";
-    if (c) {
-      const matchPlusD = c.match(/^([+-]?\d+)D$/i);
-      const baseFaces = b ? (b.match(/D(\d+)/i) || [])[1] : undefined;
-      if (matchPlusD && baseFaces) {
-        const inc = matchPlusD[1];
-        cFmt = `${inc}D${baseFaces}`;
-      } else {
-        cFmt = c.replace(/^\+/, "");
-      }
-      if (!/^[+-]/.test(cFmt) && /^\d/.test(cFmt)) cFmt = `+${cFmt}`;
-      tokensForTotal.push(cFmt);
-    }
-
     let nFmt = "";
-    if (n) {
-      const matchPlusD = n.match(/^([+-]?\d+)D$/i);
-      const baseFaces = b ? (b.match(/D(\d+)/i) || [])[1] : undefined;
-      if (matchPlusD && baseFaces) {
-        const inc = matchPlusD[1];
-        nFmt = `${inc}D${baseFaces}`;
-      } else {
-        nFmt = n.replace(/^\+/, "");
-      }
-      if (!/^[+-]/.test(nFmt) && /^\d/.test(nFmt)) nFmt = `+${nFmt}`;
-      tokensForTotal.push(nFmt);
-    }
 
-    const baseFaces = b ? (b.match(/D(\d+)/i) || [])[1] : null;
-    const totalExpr = computeTotalExpression(tokensForTotal, baseFaces);
-
-    // Aplicar limitaciones MIN de la clase si existen (ej: MIN PODER 5D)
-    const limitaciones = obtenerLimitacionesClase(clase);
-    let adjustedTotal = totalExpr;
-    const minLimit = limitaciones.find(
-      (l) => l.caracteristica === attr && l.tipo === "MIN" && l.dados,
-    );
-    if (adjustedTotal && minLimit) {
-      const diceOnly = adjustedTotal.match(/^([+-]?)?(\d+)D(\d+)([+-]\d+)?$/);
-      if (diceOnly) {
-        const cnt = parseInt(diceOnly[2], 10);
-        const faces = diceOnly[3];
-        const mod = diceOnly[4] ? diceOnly[4] : "";
-        if (minLimit.dados && cnt < minLimit.dados) {
-          const prev = adjustedTotal;
-          adjustedTotal = `${minLimit.dados}D${faces}${mod}`;
-          console.log(
-            `[Aplicando límite MIN en desglose estructurado]`,
-            attr,
-            `${prev} -> ${adjustedTotal}`,
-          );
-        }
-      }
+    if (nacionFija) {
+      // La nacionalidad se aplica la última: su valor absoluto prevalece.
+      nFmt = n;
+    } else if (claseFija) {
+      // Valor fijo de clase: sustituye a la raza y bloquea sumas posteriores.
+      cFmt = c;
+    } else {
+      if (c) cFmt = formatearVariacion(c, b);
+      if (n) nFmt = formatearVariacion(n, b);
     }
 
     const obj: {
@@ -494,14 +447,18 @@ export function construirDesgloseEstructurado(
       nacionalidad?: string;
       total?: string;
     } = {};
-    if (b) obj.raza = b;
+    if (b && !claseFija && !nacionFija) obj.raza = b;
     if (cFmt) obj.clase = cFmt.replace(/^\+/, "");
     if (nFmt) obj.nacionalidad = nFmt.replace(/^\+/, "");
-    if (adjustedTotal) {
-      obj.total =
-        totalExpr && adjustedTotal !== totalExpr
-          ? `${adjustedTotal} ℹ`
-          : adjustedTotal;
+
+    // Expresión final de la tirada
+    const expresion = (finales as unknown as Record<string, string>)[attr] || "";
+    if (expresion) {
+      // ℹ indica que se aplicó un límite MIN de la clase
+      const minAplicado =
+        (claseConLimites as unknown as Record<string, string>)[attr] !==
+        (claseSinLimites as unknown as Record<string, string>)[attr];
+      obj.total = minAplicado ? `${expresion} ℹ` : expresion;
     }
 
     resultado[attr] = obj;
@@ -519,12 +476,14 @@ export function calcularCaracteristicasFinales(
 ): Caracteristicas {
   const base = raza.caracteristicas;
   const variaciones = clase?.variacion_caracteristicas;
-  let resultado = aplicarVariaciones(base, variaciones);
+  // Características con valor fijo (p.ej. "PODER 5D8" del Hechicero)
+  const fijas = obtenerCaracteristicasFijas(variaciones);
+  let resultado = aplicarVariaciones(base, variaciones, fijas);
 
   // Aplicar limitaciones si existen
   if (clase?.variacion_caracMINMAX && clase.variacion_caracMINMAX.length > 0) {
     const limitaciones = parsearLimitaciones(clase.variacion_caracMINMAX);
-    resultado = aplicarLimitaciones(resultado, limitaciones);
+    resultado = aplicarLimitaciones(resultado, limitaciones, fijas);
   }
 
   return resultado;
@@ -592,10 +551,17 @@ export function parsearLimitaciones(
 export function aplicarLimitaciones(
   caracteristicas: Caracteristicas,
   limitaciones: LimitacionCaracteristica[],
+  /**
+   * Características con valor fijo: su valor es definitivo y no se ajusta.
+   */
+  fijas?: Set<NombreCaracteristica>,
 ): Caracteristicas {
   const nuevasCaracteristicas = { ...caracteristicas };
 
   for (const limitacion of limitaciones) {
+    // Un valor fijo (p.ej. "PODER 5D8") no se modifica por límites MIN/MAX
+    if (fijas?.has(limitacion.caracteristica)) continue;
+
     const valorActual = nuevasCaracteristicas[limitacion.caracteristica];
     if (!valorActual) continue;
 

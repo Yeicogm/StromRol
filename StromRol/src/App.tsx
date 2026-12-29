@@ -32,6 +32,7 @@ import {
   obtenerLimitacionesClase,
   validarLimitesCaracteristica,
   aplicarVariaciones,
+  obtenerCaracteristicasFijas,
   construirDesgloseDados,
   construirDesgloseEstructurado,
   type LimitacionCaracteristica,
@@ -316,22 +317,35 @@ function App() {
     // Limpiar tiradas al cambiar raza o clase
     setTiradas({});
     if (razaSeleccionada) {
+      // Variaciones de la clase (normalizadas a array)
+      const variacionClase = claseSeleccionada
+        ? Array.isArray(claseSeleccionada.variacion_caracteristicas)
+          ? claseSeleccionada.variacion_caracteristicas
+          : typeof claseSeleccionada.variacion_caracteristicas === "string"
+            ? [claseSeleccionada.variacion_caracteristicas]
+            : undefined
+        : undefined;
+
+      // Características con valor fijo (p.ej. "PODER 5D8" del Hechicero):
+      // no admiten sumas de dados adicionales, ni de la clase ni de la nacionalidad.
+      const caracteristicasFijas = obtenerCaracteristicasFijas(variacionClase);
+
       // Si la raza es SELOROK o DEMONIO, calcular solo con la raza, pero aplicar variaciones de nacionalidad si existen
       let resultadoBase = calcularCaracteristicasFinales(
         razaSeleccionada,
         claseSeleccionada
           ? {
               ...claseSeleccionada,
-              variacion_caracteristicas: Array.isArray(claseSeleccionada.variacion_caracteristicas)
-                ? claseSeleccionada.variacion_caracteristicas
-                : typeof claseSeleccionada.variacion_caracteristicas === "string"
-                  ? [claseSeleccionada.variacion_caracteristicas]
-                  : undefined,
+              variacion_caracteristicas: variacionClase,
             }
           : undefined,
       );
       if (nacionalidadSeleccionada && nacionalidadSeleccionada.variacion_caracteristicas) {
-        resultadoBase = aplicarVariaciones(resultadoBase, nacionalidadSeleccionada.variacion_caracteristicas);
+        resultadoBase = aplicarVariaciones(
+          resultadoBase,
+          nacionalidadSeleccionada.variacion_caracteristicas,
+          caracteristicasFijas,
+        );
       }
       setResultado(resultadoBase);
       // Construir desglose por origen (raza, clase, nacionalidad)
