@@ -1303,7 +1303,7 @@ function App() {
 function FechaActualizacion() {
   return (
     <div className="fecha-actualizacion">
-      <div>Última actualización: 16 de Diciembre de 2026</div>
+      <div>Última actualización: 29 de Diciembre de 2026</div>
       <div className="github-link-wrapper">
         <a
           href="https://github.com/Yeicogm/StromRol"
