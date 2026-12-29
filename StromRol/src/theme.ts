@@ -1,11 +1,14 @@
 import { createTheme } from "@mui/material/styles";
 
 /**
- * Tema "grimdark" de StromRol.
+ * Tema "La Ficha del Cuaderno" de StromRol.
  *
- * Paleta: fondo carbón cálido, superficies oscuras, texto pergamino y
- * acentos ámbar/cobre. Tipografía: Cinzel para display, Alegreya Sans
- * para el cuerpo (cargadas en index.html).
+ * Mundo: una hoja de cuaderno de cuadros impresa sobre papel cálido.
+ *  · Papel (#F3F1E9) · superficie de ficha (#FBFAF6) · retícula azul (#B9C6D6)
+ *  · Tinta de bolígrago (#1B2B4A) · grafito impreso (#5A5A55) · rojo de corrección (#C0453B)
+ *
+ * Tipografía: Karla para todo lo impreso (etiquetas, tablas, cuerpo) y
+ * Kalam para lo que escribe el jugador a mano (valores de tirada).
  *
  * Nota: los colores semánticos de los dados (raza/clase/nación/total)
  * se exponen además como variables CSS en App.css para los elementos
@@ -13,64 +16,65 @@ import { createTheme } from "@mui/material/styles";
  */
 const theme = createTheme({
   palette: {
-    mode: "dark",
+    mode: "light",
     primary: {
-      main: "#e0a83c", // ámbar / oro
-      dark: "#b8842a",
-      light: "#f0c46a",
-      contrastText: "#17140f",
+      main: "#1B2B4A", // tinta de bolígrafo
+      dark: "#12203A",
+      light: "#3A4E72",
+      contrastText: "#FBFAF6",
     },
     secondary: {
-      main: "#c96f3b", // cobre
-      dark: "#a35527",
-      light: "#e0905f",
-      contrastText: "#17140f",
+      main: "#5A5A55", // grafito
+      dark: "#43433E",
+      light: "#7A7A73",
+      contrastText: "#FBFAF6",
     },
-    success: { main: "#7a9e63" }, // verde musgo
-    warning: { main: "#d9903b" }, // ámbar quemado
-    error: { main: "#c25b4e" }, // rojo óxido
-    info: { main: "#6f9bb3" }, // acero frío
+    success: { main: "#4F7A46" },
+    warning: { main: "#9A6B1F" },
+    error: { main: "#C0453B" }, // rojo de corrección
+    info: { main: "#3F6C93" },
     background: {
-      default: "#141210", // carbón
-      paper: "#1e1a17", // superficie elevada
+      default: "#F3F1E9", // papel
+      paper: "#FBFAF6", // ficha
     },
     text: {
-      primary: "#e9e0d0", // pergamino
-      secondary: "#b3a68f", // pergamino apagado
+      primary: "#1B2B4A",
+      secondary: "#5A5A55",
     },
-    divider: "rgba(233, 224, 208, 0.12)",
+    divider: "rgba(27, 43, 74, 0.14)",
   },
   typography: {
-    fontFamily: '"Alegreya Sans", "Segoe UI", sans-serif',
+    fontFamily: '"Karla", "Segoe UI", sans-serif',
     fontSize: 16,
-    h1: { fontFamily: '"Cinzel", serif', fontWeight: 900 },
-    h2: { fontFamily: '"Cinzel", serif', fontWeight: 900 },
-    h3: { fontFamily: '"Cinzel", serif', fontWeight: 700 },
-    h4: { fontFamily: '"Cinzel", serif', fontWeight: 700 },
-    h5: { fontFamily: '"Cinzel", serif', fontWeight: 700 },
-    h6: { fontFamily: '"Cinzel", serif', fontWeight: 700 },
+    h1: { fontWeight: 700, letterSpacing: "-0.01em" },
+    h2: { fontWeight: 700, letterSpacing: "-0.01em" },
+    h3: { fontWeight: 700, letterSpacing: "-0.01em" },
+    h4: { fontWeight: 700, letterSpacing: "-0.01em" },
+    h5: { fontWeight: 700, letterSpacing: "-0.01em" },
+    h6: { fontWeight: 700, letterSpacing: "-0.01em" },
     button: {
-      fontFamily: '"Cinzel", serif',
       fontWeight: 700,
       textTransform: "none",
-      letterSpacing: "0.02em",
+      letterSpacing: "0.01em",
     },
-    body1: { lineHeight: 1.55 },
-    body2: { lineHeight: 1.5 },
+    body1: { lineHeight: 1.6 },
+    body2: { lineHeight: 1.55 },
   },
-  shape: { borderRadius: 10 },
+  // La forma por defecto del mundo es la casilla impresa: casi sin radio.
+  // Las superficies de papel (cards, diálogos, hojas) declaran su radio
+  // explícitamente para no heredar el de los controles.
+  shape: { borderRadius: 2 },
   components: {
     MuiButton: {
       styleOverrides: {
         root: {
           boxShadow: "none",
+          borderRadius: 2,
           "&:hover": { boxShadow: "none" },
         },
         containedPrimary: {
-          backgroundImage: "linear-gradient(180deg, #eabb55 0%, #d99a2c 100%)",
-        },
-        containedSecondary: {
-          backgroundImage: "linear-gradient(180deg, #d97f47 0%, #bd602c 100%)",
+          backgroundColor: "#1B2B4A",
+          "&:hover": { backgroundColor: "#12203A" },
         },
       },
     },
@@ -78,17 +82,19 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           backgroundImage: "none",
-          backgroundColor: "#1e1a17",
-          border: "1px solid rgba(224, 168, 60, 0.16)",
-          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.35)",
+          backgroundColor: "#FBFAF6",
+          border: "1px solid rgba(27, 43, 74, 0.14)",
+          boxShadow: "0 1px 2px rgba(27, 43, 74, 0.06)",
+          borderRadius: 12,
         },
       },
     },
     MuiChip: {
       styleOverrides: {
         root: {
-          fontWeight: 600,
-          border: "1px solid rgba(233, 224, 208, 0.18)",
+          fontWeight: 700,
+          border: "1px solid rgba(27, 43, 74, 0.16)",
+          borderRadius: 2,
         },
       },
     },
@@ -98,23 +104,24 @@ const theme = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          backgroundColor: "rgba(0, 0, 0, 0.25)",
+          backgroundColor: "#FBFAF6",
+          borderRadius: 2,
           "& .MuiOutlinedInput-notchedOutline": {
-            borderColor: "rgba(233, 224, 208, 0.22)",
+            borderColor: "rgba(27, 43, 74, 0.22)",
           },
           "&:hover .MuiOutlinedInput-notchedOutline": {
-            borderColor: "rgba(224, 168, 60, 0.55)",
+            borderColor: "rgba(27, 43, 74, 0.45)",
           },
           "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
             borderWidth: 2,
-            borderColor: "#e0a83c",
+            borderColor: "#1B2B4A",
           },
         },
       },
     },
     MuiSelect: {
       styleOverrides: {
-        icon: { color: "#e0a83c" },
+        icon: { color: "#1B2B4A" },
       },
     },
     MuiMenuItem: {
@@ -125,26 +132,24 @@ const theme = createTheme({
     MuiTooltip: {
       styleOverrides: {
         tooltip: {
-          backgroundColor: "#2a241f",
-          color: "#e9e0d0",
-          border: "1px solid rgba(224, 168, 60, 0.35)",
-          fontSize: "0.9rem",
+          backgroundColor: "#1B2B4A",
+          color: "#FBFAF6",
+          fontSize: "0.85rem",
         },
-        arrow: { color: "#2a241f" },
+        arrow: { color: "#1B2B4A" },
       },
     },
     MuiTabs: {
       styleOverrides: {
-        indicator: { backgroundColor: "#e0a83c", height: 3 },
+        indicator: { backgroundColor: "#1B2B4A", height: 2 },
       },
     },
     MuiTab: {
       styleOverrides: {
         root: {
           textTransform: "none",
-          fontFamily: '"Cinzel", serif',
           fontWeight: 700,
-          minHeight: 48,
+          minHeight: 44,
         },
       },
     },
@@ -152,11 +157,10 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           "&.Mui-selected": {
-            backgroundColor: "rgba(224, 168, 60, 0.14)",
-            borderLeft: "3px solid #e0a83c",
+            backgroundColor: "rgba(27, 43, 74, 0.08)",
           },
           "&.Mui-selected:hover": {
-            backgroundColor: "rgba(224, 168, 60, 0.2)",
+            backgroundColor: "rgba(27, 43, 74, 0.12)",
           },
         },
       },
@@ -164,32 +168,36 @@ const theme = createTheme({
     MuiDialog: {
       styleOverrides: {
         paper: {
-          backgroundColor: "#1e1a17",
+          backgroundColor: "#FBFAF6",
           backgroundImage: "none",
-          border: "1px solid rgba(224, 168, 60, 0.25)",
+          border: "1px solid rgba(27, 43, 74, 0.18)",
         },
       },
     },
     MuiSnackbarContent: {
       styleOverrides: {
         root: {
-          backgroundColor: "#2a241f",
-          border: "1px solid rgba(224, 168, 60, 0.4)",
+          backgroundColor: "#1B2B4A",
+          border: "1px solid rgba(27, 43, 74, 0.3)",
         },
       },
     },
     MuiBottomNavigationAction: {
       styleOverrides: {
         root: {
-          color: "#b3a68f",
-          "&.Mui-selected": { color: "#e0a83c" },
+          color: "#5A5A55",
+          // 5 acciones en 390 px: el ancho mínimo de MUI (80 px) desborda,
+          // así que la barra reparte el espacio disponible entre ellas.
+          minWidth: 0,
+          padding: "0px 4px",
+          "&.Mui-selected": { color: "#1B2B4A" },
         },
       },
     },
     MuiCssBaseline: {
       styleOverrides: {
         body: {
-          colorScheme: "dark",
+          colorScheme: "light",
         },
       },
     },

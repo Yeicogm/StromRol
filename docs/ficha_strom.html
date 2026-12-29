@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoja de Personaje — Strom</title>
+<style>:root{
+  /* 1 px del escaneo (300 dpi) traducido a la pagina */
+  --sx:0.08482mm;
+  --sy:0.0883mm;
+  --ln:1px solid #000;
+  --serif:"Times New Roman",Times,"Liberation Serif","Tinos","Nimbus Roman",serif;
+  --sans:Arial,"Liberation Sans","Helvetica Neue",Helvetica,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#d9d9d9;color:#000;font-family:var(--serif);font-size:9pt;line-height:1.15;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.stage{overflow:hidden}
+.page{width:210mm;height:296.4mm;margin:0 auto;background:#fff;padding:12mm 7mm 0;transform-origin:top center}
+.frame{height:273mm;border:3px solid #000;padding:4px}
+.sheet{height:100%;border:var(--ln);overflow:hidden}
+#ficha{display:flex;flex-direction:column;height:100%;margin:0}
+
+/* ---------- barra de herramientas (no se imprime) ---------- */
+.bar{position:sticky;top:0;z-index:10;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+  padding:8px 14px;background:#1d1d1f;color:#eee;font:13px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif}
+.bar button{font:inherit;font-weight:600;color:#111;background:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer}
+.bar button:hover{background:#e8e8ea}
+.bar button.ghost{background:transparent;color:#eee;border:1px solid #666}
+.bar button.ghost:hover{background:#333}
+.bar .hint{opacity:.75;margin-left:auto}
+
+/* ---------- aviso de ficha rellenada ---------- */
+.aviso{max-width:210mm;margin:10px auto 0;padding:9px 14px;background:#eef3ff;border:1px solid #b9c6d6;
+  border-radius:6px;color:#12203a;font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.aviso[hidden]{display:none}
+
+/* ---------- piezas comunes ---------- */
+.t{font-weight:bold;font-size:10.3pt;letter-spacing:0;line-height:1;white-space:nowrap;min-height:0}
+.t2{font-size:9pt;line-height:1;white-space:nowrap;min-height:0}
+.ttl{font-weight:bold;font-size:10.3pt;letter-spacing:0}
+.r{display:flex;align-items:flex-end;min-height:0;min-width:0}
+.lbl{line-height:1;padding-bottom:.02em;margin-bottom:1px;white-space:nowrap}
+/* etiquetas y puntos que se apoyan en la linea de escritura */
+.rows>.r>.lbl,.arm>.r>.lbl,.hg>.lbl,.armas>.r.gr>.lbl,.mont>.r.gr>.lbl,
+.foot .jug .lbl,.carlbl{margin-bottom:-.242em}
+.rows>.r>.dots{margin-bottom:calc(-.2em)}
+.rows>.r:not(.gr)>input[type=text]{margin-bottom:calc(-4.5 * var(--sy))}
+.sp{flex:1 1 0;min-width:0}
+.dots{flex:1 1 0;min-width:0;height:calc(4 * var(--sy));
+  margin:0 calc(25.7 * var(--sx)) 0 calc(11 * var(--sx));
+  background:radial-gradient(circle at 50% 50%,#000 0,#000 calc(2 * var(--sx)),transparent calc(2.2 * var(--sx)))
+    right bottom/calc(17.2 * var(--sx)) calc(4 * var(--sy)) round no-repeat}
+.dots2{margin-right:calc(49.9 * var(--sx));background-size:calc(19.4 * var(--sx)) calc(4 * var(--sy))}
+input[type=text]{font:inherit;color:inherit;background:transparent;border:0;border-bottom:var(--ln);border-radius:0;
+  outline:none;margin:0;line-height:1;height:calc(1.02em + 1px);padding:0 .4mm .02em;min-width:0;
+  box-shadow:none;-webkit-appearance:none;appearance:none}
+input[type=text]:hover{background:#f1f5ff}
+input[type=text]:focus{background:#e2ecff}
+input.ck{-webkit-appearance:none;appearance:none;flex:0 0 auto;width:2.9mm;height:2.7mm;border:var(--ln);
+  border-radius:0;margin:0 0 calc(-7 * var(--sy));background:#fff;cursor:pointer}
+input.ck:checked{background:#000}
+input.ck:hover{border-color:#06c}
+input.ck:focus-visible{outline:2px solid #06c;outline-offset:1px}
+.gr{display:grid;align-items:end}
+.gr>*{margin-bottom:0;min-width:0}
+.gr>input[type=text]{margin-bottom:calc(-3 * var(--sy))}
+.r.last .lbl,.r.last .dots{margin-bottom:0}
+.r.last input[type=text]{border-bottom:0}
+
+/* ---------- cabecera ---------- */
+.hdr{position:relative;flex:0 0 30mm}
+.hdr img{position:absolute;left:calc(48 * var(--sx));top:3mm;width:calc(722 * var(--sx));height:auto;display:block}
+.nombre{position:absolute;left:calc(15 * var(--sx));right:calc(1582 * var(--sx));bottom:0;height:5.5mm;display:flex;align-items:flex-end}
+.nombre .lbl{font-weight:bold;font-size:10pt;letter-spacing:.03em;margin-bottom:.7mm}
+.nombre input{flex:1 1 0;border-bottom:0;height:5.5mm;padding-bottom:.5mm;margin-left:2mm}
+.fecha{position:absolute;left:calc(736 * var(--sx));bottom:.9mm;height:4.5mm;display:flex;align-items:flex-end;
+  font-family:var(--sans);font-size:8.4pt;white-space:nowrap}
+.fecha input{padding-bottom:0}
+.fecha .lbl{margin-bottom:calc(-2.5 * var(--sy));margin-right:calc(9 * var(--sx))}
+.fecha i{font-style:normal;margin-bottom:1px;padding:0 .2mm}
+.fecha input:nth-of-type(1){width:calc(76 * var(--sx))} .fecha input:nth-of-type(2){width:calc(74 * var(--sx))}
+.fecha input:nth-of-type(3){width:calc(112 * var(--sx))}
+
+/* ---------- bloque superior ---------- */
+.top{flex:61.9 1 0;min-height:0;display:grid;
+  grid-template-columns:calc(676 * var(--sx)) calc(56 * var(--sx)) calc(785 * var(--sx)) calc(55 * var(--sx)) 1fr}
+.top>*,.mid>*,.cm>*,.bot>*{min-width:0;min-height:0}
+.left{display:flex;flex-direction:column;min-height:0}
+.left .cr{flex:1 1 0;min-height:0;border-bottom:var(--ln)}
+.left .cr:first-child{border-top:var(--ln)}
+.left .cr:last-child{border-bottom:0}
+.left .split{display:grid;grid-template-columns:calc(335 * var(--sx)) 1fr}
+.left .split>.cell:first-child{border-right:var(--ln)}
+.cell{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative}
+.cap{font-size:10pt;line-height:1;white-space:nowrap}
+.cap-c{text-align:center} .cap-r{text-align:right}
+.cap.sans{font-family:var(--sans);font-size:9.7pt}
+.cell>input{flex:1 1 0;min-height:0;width:100%;border:0;text-align:center;padding:0 1.5mm 1.5mm}
+.triple{position:absolute;left:0;right:0;top:calc(81.5 * var(--sy));height:calc(70 * var(--sy));display:grid;align-items:center;
+  grid-template-columns:calc(226 * var(--sx)) calc(288.5 * var(--sx)) 1fr}
+.triple i{position:absolute;top:50%;transform:translate(-50%,-50%);font-style:normal;font-size:14pt;line-height:1}
+.triple i:nth-of-type(1){left:calc(226 * var(--sx))} .triple i:nth-of-type(2){left:calc(516 * var(--sx))}
+.triple input{width:100%;border:0;height:5mm;text-align:center}
+.arm{border:var(--ln);border-bottom:0;display:flex;flex-direction:column;min-height:0}
+.arm .t{text-align:center;font-weight:normal;font-size:8.3pt;letter-spacing:0;flex:0 0 calc(57 * var(--sy))}
+.arm .r{flex:210 1 0;border-bottom:var(--ln);padding-bottom:calc(22 * var(--sy))}
+.arm .r:nth-of-type(4){flex:231 1 0}
+.arm .r .lbl{font-size:10.5pt;letter-spacing:0;padding-left:calc(33 * var(--sx))}
+.arm .r input{flex:1 1 0;margin:0 calc(42 * var(--sx)) calc(-4.5 * var(--sy)) calc(9 * var(--sx));font-size:10.5pt}
+.arm .pad{flex:0 0 calc(24 * var(--sy))}
+.right{border-top:var(--ln);display:flex;flex-direction:column;min-height:0}
+.car{flex:0 0 calc(418 * var(--sy) - 1px);display:flex;flex-direction:column;min-height:0}
+.car .t{text-align:center;flex:0 0 calc(68.3 * var(--sy))}
+.car .rows{flex:0 0 calc(305.9 * var(--sy));display:flex;flex-direction:column;min-height:0}
+.car .rows .r{flex:1 1 0}
+.car .pad{flex:0 0 calc(40.8 * var(--sy))}
+.carlbl{font-size:10.5pt}
+.vs{font-size:.78em}
+.pv{flex:1 1 0;min-height:0;border-top:var(--ln);display:flex;flex-direction:column}
+.pvh{flex:0 0 calc(72 * var(--sy));display:grid;grid-template-columns:repeat(9,1fr);align-items:center;
+  margin-left:calc(-21 * var(--sx));margin-right:calc(5 * var(--sx))}
+.pvh .pvlabel{grid-column:1/3;padding-left:calc(30 * var(--sx));font-size:6.5pt}
+.pvh .n span{font-family:var(--sans);font-size:9.8pt}
+.pvg{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(4,1fr);
+  margin-left:calc(-13 * var(--sx));margin-right:calc(5 * var(--sx))}
+.n{display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;min-width:0;min-height:0}
+.n input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.n span{display:flex;align-items:center;justify-content:center;width:3.9mm;height:3.9mm;border-radius:50%;
+  line-height:1;font-size:10.3pt}
+.n input:checked+span{background:#000;color:#fff}
+.n input:hover+span{background:#dfe9ff}
+.n input:checked:hover+span{background:#000}
+.n input:focus-visible+span{outline:2px solid #06c;outline-offset:0}
+.hg{flex:0 0 calc(65 * var(--sy));display:flex;align-items:flex-end;font-size:9.5pt;
+  padding-bottom:calc(20.5 * var(--sy))}
+.hg .lbl{padding-left:calc(5 * var(--sx))}
+.hg input{flex:1 1 0;margin:0 calc(23 * var(--sx)) 0 calc(20 * var(--sx))}
+
+/* ---------- salud mental ---------- */
+.sm{flex:23.1 1 0;min-height:0;display:flex;flex-direction:column}
+.smh{position:relative;flex:0 0 calc(78 * var(--sy) + 1px);border-top:var(--ln)}
+.smh .t{text-align:center;font-size:10.3pt}
+.intlib{position:absolute;left:calc(9 * var(--sx));top:0;display:flex;align-items:flex-start;font-family:var(--sans);font-size:9.5pt}
+.intlib .lbl{padding-top:1.44mm}
+.intlib input{width:calc(70 * var(--sx));margin-left:1mm;margin-top:.77mm}
+.smg{flex:1 1 0;min-height:0;display:grid;grid-template-columns:repeat(25,1fr);grid-template-rows:repeat(4,1fr)}
+.smg .n span{font-size:10.4pt}
+.sm .pad{flex:0 0 calc(14 * var(--sy) + 1px);border-bottom:var(--ln)}
+
+/* ---------- zona central ---------- */
+.mid{flex:91.1 1 0;min-height:0;display:grid;grid-template-columns:calc(735 * var(--sx)) 1fr}
+.midleft{border-right:var(--ln);display:flex;flex-direction:column;min-height:0}
+.con{flex:0 0 calc(513 * var(--sy));display:flex;flex-direction:column;min-height:0}
+.con .t{text-align:center;flex:0 0 calc(51.5 * var(--sy))}
+.con .rows,.com .rows,.man .rows,.bot .rows{flex:1 1 0;display:flex;flex-direction:column;min-height:0}
+.rows>.r{flex:1 1 0}
+.con .pad{flex:0 0 calc(26.5 * var(--sy))}
+.cual{flex:1 1 0;min-height:0;border-top:var(--ln);display:flex;flex-direction:column}
+.cual .t{text-align:center;font-family:var(--sans);font-weight:normal;font-size:8pt;letter-spacing:0;
+  flex:0 0 calc(71 * var(--sy))}
+.cual .lines{flex:1 1 0;display:flex;flex-direction:column;min-height:0}
+.cual .lines .r{flex:1 1 0}
+.cual .lines input{width:calc(573 * var(--sx));margin-left:calc(86 * var(--sx))}
+.cual .pts{flex:0 0 calc(68 * var(--sy));font-family:var(--sans);font-size:8pt;
+  margin:0 calc(80 * var(--sx)) 0 calc(86 * var(--sx));border-bottom:var(--ln)}
+.cual .pts .lbl{padding-left:calc(6 * var(--sx))}
+.cual .pts input{flex:1 1 0;border-bottom:0}
+.cual .pad{flex:0 0 calc(37 * var(--sy))}
+.midright{display:flex;flex-direction:column;min-height:0}
+.armas{flex:0 0 calc(428 * var(--sy));display:flex;flex-direction:column;min-height:0}
+.armas>.r.gr:first-child{flex:0 0 calc(54.5 * var(--sy))}
+.armas .rows{flex:1 1 0;display:flex;flex-direction:column;min-height:0}
+.armas .rows .r{flex:1 1 0}
+.hd{text-align:center;font-size:8.5pt}
+.notas{flex:1 1 auto;min-height:0;position:relative;display:flex;align-items:flex-end}
+.notas .lbl{position:absolute;left:0;bottom:1.57mm;font-size:9pt}
+.notas input{flex:1 1 0;min-width:0;margin:0 calc(34 * var(--sx)) 0 calc(150 * var(--sx));
+  height:5.5mm;padding-bottom:.5mm}
+.mont{flex:0 0 calc(192 * var(--sy));min-height:0;border-top:var(--ln);display:flex;flex-direction:column;font-size:8pt}
+.mont>.r.gr:first-child{flex:0 0 calc(29.5 * var(--sy))}
+.mont>.rows>.r.gr:first-child{flex:0 0 calc(38.5 * var(--sy))}
+.mont .rows{flex:1 1 0;display:flex;flex-direction:column;min-height:0}
+.mont .rows .r{flex:1 1 0}
+.mont .pad{flex:0 0 calc(5.5 * var(--sy))}
+.cm{flex:1 1 0;min-height:0;border-top:var(--ln);display:grid;grid-template-columns:calc(765 * var(--sx)) 1fr}
+.com,.man{display:flex;flex-direction:column;min-height:0}
+.man{border-left:var(--ln)}
+.com .t,.man .t{text-align:center;flex:0 0 calc(86.6 * var(--sy))}
+.com .pad,.man .pad{flex:0 0 calc(23 * var(--sy))}
+
+/* ---------- zona inferior ---------- */
+.bot{flex:40 1 0;min-height:0;display:grid;grid-template-columns:calc(735 * var(--sx)) calc(765 * var(--sx)) 1fr}
+.bot>div{display:flex;flex-direction:column;min-height:0}
+.bot>div+div{border-left:var(--ln)}
+.bot .t{text-align:center;flex:0 0 calc(81.5 * var(--sy));border-top:var(--ln)}
+.bot .rows{border-bottom:var(--ln)}
+.gap{flex:8 1 0;min-height:0;display:flex;align-items:flex-end;
+  padding:0 calc(10 * var(--sx)) calc(7 * var(--sy))}
+
+/* ---------- pie ---------- */
+.foot{flex:10.5 1 0;min-height:0;position:relative;margin-left:calc(10 * var(--sx))}
+.foot::before{content:"";position:absolute;left:0;right:0;top:0;border-top:var(--ln)}
+.foot .hoja{position:absolute;left:calc(76 * var(--sx));top:2mm;font-size:20.6pt;font-style:italic;line-height:1;white-space:nowrap}
+.foot .jug{position:absolute;left:calc(870 * var(--sx));top:2.74mm;display:flex;align-items:flex-end;font-size:18.5pt;font-style:italic}
+.foot .jug .lbl{margin-bottom:1px}
+.foot .jug input{width:calc(1048 * var(--sx));position:relative;top:calc(-19 * var(--sy))}
+
+/* ---------- impresion ---------- */
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{background:#fff}
+  .bar{display:none}
+  .aviso{display:none}
+  .stage{overflow:visible;height:auto!important}
+  .page{margin:0;transform:none!important}
+  input[type=text]:hover,input[type=text]:focus{background:transparent}
+  .n input:hover+span{background:transparent}
+  .n input:checked:hover+span{background:#000}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button type="button" id="btn-print">Imprimir / Guardar PDF</button>
+  <button type="button" class="ghost" id="btn-clear">Vaciar ficha</button>
+  <span class="hint">Se guarda solo en este navegador · las casillas y los números se marcan con un clic</span>
+</div>
+<div class="aviso" id="aviso-relleno" hidden>Ficha rellenada con los datos del generador: características, habilidades derivadas, P.V. y salud mental. Pulsa «Imprimir / Guardar PDF» para llevártela.</div>
+<div class="stage" id="stage">
+<div class="page" id="page">
+<div class="frame"><div class="sheet">
+<form id="ficha" autocomplete="off" spellcheck="false">
+
+  <div class="hdr">
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAtIAAAD1CAYAAAB9XBINAAAjdUlEQVR42u3df2hXZ57o8Xe8CUQ2XshAuljQhQykl+zF/pEBO8Ql/SMLdnCG9o9csBdn6f2jF9qLc3EXLHQWF+wfDtihDM4fDjiLO2RkLdilLZ2ChXbRYgsWatHSFhIYS1uiXAONjKEK3j/OCUb7TfL9cX48z3PeL3iwVv3mnM/znHM+388553n6kOo1DAwBo8BDwFZgJ7AZeDT/8+H8714DBvLf387/u1u3gDvAh6s+exnYkn/2HeB63q7mv3696v9JkqSG6zMEqsgzeaL8ZJ4IP5LAPl0FBoF38t+/nSfiV1Yl4nfyxPwm0J8n8APAokNCkiQTaTXbIFnl+CVg2nAUmqR/DbyfJ+RvkFXM5w2NJEkm0opPP1k1+R+B/WSPX6h+r+YJ9u/IKt7fGBJJkkykVV/CTJ4sDwBHGrTv1/KkdD5PSFf++w5Zlbgf2J7/3ZXHNlYe07i5KnYrXzr6ufdc98r/20pWxd+Sf9YQ2WMvRXsq/7JzyiEtSZKJtMoxCmwD3kt4H6/kCe8psqrtm3liG3r1duVlzJWXLh8ie5zmOeCxLj9zS570S5IkqcsE7RXgAnA3sbYAzADjifdhPzBC9gLnKx3EZ4Z7M6FIkiRpA0cTTJhPAodMCjd0Bji3Km7fAmcNiyRJ0vpWHgNIKYE+Ahywa9s2RPZc9l5gH1kVe8iwSJLUG5+RTs82shfMPo94H/4IfJL/ehPnXJYkSQHqNwTJ+Sn3ZpWI0efAH4AvgC/tTkmSJJVlJ9kt+xhfCDyJzzdLkqRIbTIE0esnm89YkiRJ0jp2c/8MDKG3lRfcJEmSkmJFOj6DxPVs+yBWzCVJklSTfcQzr7MkSZIUjD9HkER/RrZiniRJklS7GBZGkSRJkoIyHHgSfdAukiRJTebKhmG6G+h2/RCYt3skSZIUmmHCXFzlAC6cIkmSdB8r0mEJrRL9A2AJp6+TJEn6nn5DYALdwtP52Fi0ayRJklqzIm0i7biQJEnqgisb1p9Ah5BEXwF+kSfQJtGSJEmKJpGuu43ZFZIkSYrBs8BsAAn0GZNoSZIkxSSUSvSoXdGRKZwGUJIk5XwetlrHgOcD2I6ngVN2R1uGgRsFf+bnwPvA9fz314Av8/9+j2zGlG8MvSRJYXP6u2o9Ech2nLcr2lbGFICP5An6AHAL2AJcyv9sJP/1VbL5u52CUJKkQFmRrs4F4LGat+Fx4D/tiq4NAtvJKsoxfzFY2f73gY+Aq2TV8esm7pIktc/p76rj6oBp9OGWyPfhdv7r8qr/t9mulSSpc1akyzUDnA5gO/4eeMfuKN0U2eMaZw1FS1fypP3l/Pfv5Qn9YP77JeAmVsUlSZGwIl2uUJ5Bv21XVOK6IVjX5lXHxeCqX+88cKz47oYkKQpWpMtzmqwibR9rmGzu8COGojbXgE9W/Xob+DRP2hfzZH4p/7tL+e+dOUWSZJJVkwXgIftYuVHgYJ5Qq3638kT6FvfuJCzmifVHeSJ9KU+qP8V3HCRJJlmVmSWbq9m+1XqmyJ4TliB7hvwq2dSHy2TvNayulK88BrNsqCTJRDpVZSzgYd+m6xzZMu0PGQo94DbZy6vnySrlK1Xx35FV0S/lv1otlySTrST0E86LffZt3O4aAhVoM1ayJalwztpRbBIdwkIdS8AHdkf0dpE9HnTVUKgAPwf2GQZJKpZVy+J8DDwawHZsJ6s8ORVbmqaA35O9vCit5QVgnuwZfM8FkmQiHby79qkqNE72cpqa6VWyuxW3yGYbGcj/37yhkSSTLhNp+1SdGSOMR4tUnkfJVn40WZakQLiCWO9GgL0BbMcb+DJRk32x6kvUDmAL2WwPitd2skqzibMkKVmvk1Wj627TwG67Q6tsA7YGMj5t7bULZFNoWuSQJDVCKBdgaSM7yFZWNGGtvx0wWZYkyURa8ZkGjpjM1tJmgRmHoCSp6U6SrUpnIq1UDOfj+lsT3q7b4fxLiiSpAby12L0xYMIwKCGLwJtki/o8bzi6cgqX7JYkaUMhVcHO2R0q2WzemlhlPosv8kqSWrAinYbNhkAlG2j4eXKLQ0CSpN4dBPbjs9ESwFHSqDp/Z1dKkjq1yRB07DZWp6QVtxI5pl3MSJKkCoRWSZM8PtZvl4HngCG7R5JUJCvSklL2OfB74FXgpuGQJKleVqSltZ2sePyfJJtNRK1ZhZckmUibSCsSVb+IOwwMGnYlbtQQSGHqMwRdJdL2odTaNuCq41+SZCItE2kp7GPE8S9Jqo0LshgvKUaXgOuGQZJkYhiHMWCnYZCCSaSvGgZJkol0HHaaSEvBGAaWDIMkyUQ6DtMm0lJQiXQIqxGuzBjyt/mve/JfHydbAXVlVpHrwCLwBTBPtiLkPPAN8FGbP2uGbD5sSZKis0CYq7ZJoali3B8BDiS6j86LLUkyOTCRVkPtrWDc76DeuXWrOr6POpwkKVwuES6paFU8MjZAMx5N+8dVSfUhsnm6JUkm0pISVcWzy01czfBfyGYqecshFg3vPkom0pKkgDyRJ1YXga2GIzhjwP4Skt/VSfUN4DOyuzJDhlxS0yoLVimUsp34jLTngXTtC/h6sNJO2E1SNaxISypaFc8uL5NNIafMReBFw1C6I8DPI9jO/0U2q82wXSaVq88QtC3Uqs8W4Kbdo4AMVpDkbgHuUN9c0iFXgT2v9963fWR3Vj7wmi9pPVak47fZEKih7hiCNRPBUXx+uls/AA6T5tSDd8kWDRqxmyXVcQIKuUkh+Srx8X43kvaKQ7FtwxH1a5HNlxWlHliRllSG5cT3L5Zb5DuBs+t8GfgzcNDhyjjZLBhNtGQxRlIVQq8q9NOMBSoUh2OkfwfmO+KpOs45JL9nL82sQK/V3sU5yqWOmXil49m8P39jKBSARUMQlK3ce4nOcyUcNwzf8/iqotE14K8NiaQixVJVkEIw04BxfoA4K49NNRFxn9XRnDqve+PAOY+5ZvAZaUllaEJFeiDS7b7YwPH4ZL7fL3totu2GSWDX3gB2rfr9WWDKsKjpYqkiHAWes7tUsx2kX1WdIe6Ko+duW7vtsqe0QsacijFqnuPJ2IukUjfWgPH9ZAIJkuPP1kmb9dTWU74wjtMN9mLogSJNEDMO+WhHumZw0n3V54sG7OMniVzwYzW9xv+fxfmzy/I0WTVQa1tvEocrZNMNqjtLwKVVv18MvcN1v5eBSeCxSLb3dP6rb+lL5bidyH5cAH4c4Xa/k9gXg1jMeW1Z10tt/J2jef71fw1X22Pu1hqJtSKyDziBt26ldjVhXKdyy35/xONsW2J94fUlbmeMX6Xn2b11b5zfKNs3SlaR/rdIt3878KXdqIpPfqmfu1K6GPY51mQuUelYfI3sMbgXDFtPsXT8RaKf7EWBWCsHJ/ElB4VTRbAiHV477DizYWW6jvGo3mLpt0grH5V6Gfgnu1GRHytWpMvxKvA/ItjO02QvVMfgPLBM9pLULWAzcGfVn688+3md7OWpP0Y6dswnej8fGMPu4vgBNb7n4cuGzbPTEEhaQyzJaejXrl4SolORfklzCXoVYbSif1MYp79rnl3cux0yBzxjSCStciTwZO0u8FTN23GNbPW6H+bJ44OtqGR8vfZwwP3TRCeMX0/OrMpLOvUQ2exDJtKq3BD332KUpINu14YJ7l8DPwPma9yOb1Yl1ecdtrUbNAS1GjYE8fCFEak9N/BlQ88HvesPIBYzxPHYywHHUFLngtQXVZssOF6jdZ2gJMkKgUJ1qOafH9Nzv78G3iZbQU/xS/2OcdE56KJDJg4nyJagTbkSdSZvUi8OYkU65vZVg+M7DYxFfvxtpdy7QilPqdip54xjR/aWFKejXnbj8GLJCYK35eTFJa6xWdQ+/SX/vJGAEvV3a4zrxzXs70KCx+GZmsfQQgPOdaeNYdtGyV4MLGu9DEXEyfal9Y2UWBFL5VzQ6RvqE/m/Sf34d5n04i3UeA05YC7Q+Mr0JNXczZcHj4m0ktEPXDaR7mg/XgnwHJT6+fV0Q47HrWSPrHgtiTsXiNWc8VGTE+mVdo7sdr3UrjJueV5O5FxQVAV0vOTj/kjC59WDDT0u95tIR58LGJ/W7WwdFSOpXbvy1g/8xnCoDV+X8JmXEonNloI+51OvEx2bBx6hufPo/4ZsUZvHK/65C2RzcEtlmTYEcRmkmZXppjxTqN7NFDzm5sje+E6h4rIvoG0Jofo1TnrP64Y+D3BVMX/wzmYqRvHRy6rPRe20F730xuVuw9tl0p80Xt3bQfFvZY8lcg7YF9k5KfZz6eEazlVzER2rVV43jiRybjsbwDV4PLBz4hy+2yUT6a7ac9S0qpCCNlLwODsa4DjrZbW8mM5LsZ9Hh2saG17P0kx0PgvsGmxOVFM8NnmdV0F+m38TPUt4t95Vn6WCP28RuGZYNxTTanzflfz5m/N4LNoPQW1v7Mn0I4Ftz+Gar72NrQSbSPfuF4bgPtPAHw2DcssFf951YMAvGckkcTcq6M9lD0M1wC9rvPbuDjAeUw6J+Ph4R+s2RD23VJXmsTGV0P6NRhb7og3howNe04xPGW2mohhMBh6H8SqCYEVaZXsPeMswqCApVRfHG96Xm0v87E6r8Sbe6sRg4NtXxSJD/YR/93nCoeq30xTbNoeKxwZxvTC2ka+63JedFW3fxUCPXSucXttW2vGI4vHnyK65Tc93SmdFujgfGIK2TON0eUpLty+xfVHR9v2ooM95ouALsbQiprsz2yOL7WDgnydF/U0thOaUeR4TsVcbL0awL0XE/uOCtuVYSeeSnWTPXat4e/BZ6div8b0uRHQ00v0unRVp1c1l6hW7+Ybs56MFfc6ukrbvQ+Cmw7EUb1bwM8YMs9dqCbJpYKw0d9fOYoU6RalXrQ7RjIr03cDGwurmC83lO1zBNWCuYeezuq6z7Rohm5s69n2+UOaAsCLtt7aQDOLzV4rP9Qi2sS/xPvhJQZ/zmcN5Tf9cwc+wkBKWO4nkNFvsyjh1+ya/7V57EqcIS0HqFempSPZlX83xP46zdKRQ7Gjqs9IzpFGdbSfWKeYTpbEiXZ53DEHPngZ+ahgUQdUmBos1//xnHSrRWwZ+29B930Z8M3ZI0RvDqnKRbW/eFBcr0uHsS13xP1fSOcEFF+I/puuaXz2kfQ6lWruyEnEsVWXvXDXEX0yAvZXrRddEusGJ9I6SzgPO8lCfmYrO8e+aSFfSZvP2LtnLiLFc+w9h3mAiYTOhboBjiff5kybS6zrt8Z+kCyWf20cpbu5yr+PpXuvbvdu1QGczlrTNZ6SrMW8ISrEAHDQMwXsTuGQYGl29LNrjJW/zcbttQz8p8bPvAkvA+cRitotiVwhN3TXgygZ/55dtftZDZCsrK3J+syynHcMVzUK2g+y2YapVyAmsSK+lrPdElP41DbLndUMwSP3P+FqJLmYcFs6KdLUew9k8yvB8Xr1wVoAw3QS+SXj/luziNX1ewmf2GdZG2E/9M81AthBNEc9qP7/GWHY8f9+uDuPygiHzW7yt2Obtm7AMU8wcxqFWIoe62I/vIj33dKKMF9IWPJwacz07ltD+bfRi7AHgstdu7pI981xmPykR5zxYfCGxYaYS789O9+NyAxJpj+dmKHOa11QS6XaNFFh0aNr1ehof7WiUvwN+YBgqcRSXnQ3BN4bgPm9HuM1/tNvUwhclJ7Gx6+S4uQ78gXIeiQrdrh7//Udt/r1hwnn2XgVYyJuV42raZYdcbYawIh3CfvQS+ycr/Fmt2gEPo2TGf0zHfC/b3msRpwmPe9TVV0rENO3fjrAV00bJlnpVtfpJ+/nYJiTSdSdXMpFO/Zh50ARpX4+Lnr521vNJc82Z4Fbe9lHO/LYq72I7ayLdk/EKk4KPCz5efYE4bDuAr0o6Vw9Ger4qelXGY6Rz/d0bQL8Vxmekw/Ba3lSdnwJ7DENUFg1BT96NeNv77b6gfQIsl/TZy5HGpOj3IP4jofFyxUNGZdmHz0zX1Xz5IPwKz1RC+xZb7OuesUPh21HSuflohOersg0S3zX2aD5GqnAOK9KNdtMQSIr8C1ORXLAiDmXdMdpuaJNxp6Kf4x0sAXASq8SpvACh3is8dwl7GXgr0sX+LBdgicveEvq+zjHQ7VoPs5Ee2ym+LNrOtn1bxA+yIi1935AhaHQ1Q/f7mvqqwm8b/iicSmx/uq1oLjsUorJkCJrB6fHqf65L9VdOLie0b8cjinvd09757kJzjvFQqpq9zARVp3FgEivRq12uYjutSIfPt1vr9awhUMFuVZwUxMyZWuLS5OfZL9X88z8F3ncIBtUnCswg2fM8Vonra2dxMZc6Kj13qe5t7yr2bSqSmIdQkVazjvO6x8FID9eG0NyguZXoTsajd70aZrfJbBDJtKq/wA4ntG+xJTWdGDWRbrzPIk7O9nSxbefyBDw0O8jmjm/6i/obbfNuD1kTapsJdRMS6cGE9i2WJPoQnVfP92Ai3XSHIk6kUxyjOyu4Hp4MeP9nWH/16Fmy58tlUmKrob2OLyOaSHe+f7GcHw518XOLXsZY8SlrYZayDSc+Rst61GM08uLjHFalTU5svp0cicuJxziUfalzXJ/zuFKk59lu5reObc2BMYpbPfliJAWOdvu3a64YldaJS/XyeFrfybx6sSvR2N4NYF/u1jyW73o8qaTrUV9g27yFeFci7rV/Pgf+W2L73PX4cvq7dFzFqfJC+car1ubzcaqwx95ThlPa0M2It70PeKzLf3s+wiS6VCbS6fgb4L8D7+XfFlWfI7g6YivLwDcJ719dx13RL8r8h0NVDTPTwH3+EPg58EGHCfjfRbq/TwMvrfPnYx4GWq0fn1v22enw7CZb4CbVWM5WuC9PBjpuPX4E8Z1PD3ewHWfIXqptWn+l8GVjaJ392+9hqypPaDYTgm6M5N/6U43h8Yr2ZbbEsTprIq0GJtKOy/Xj0JSx2dUXJB/tSN8HhqB2zlGZWcpbyvvX7om8E9u4vwL9dEnb/zzwPx2mUqPP0d2e11LwvENAGyl61TFbuEtDx1oRiLkicrDDfWpn7tI54rpzYkVaEFdFel+bP/9c3hS3E6x/V69jVqSbZZ7sZUTVY5chSNqlDv/+nwhnsYMn7D41VLsvmb1H9oKe4vYR8L5hUFEuYJXY56arl2q8tkY6FrfW3LceIx7jdY2HC45Hx+gDbV+nH2RFutmWDYFUmBin9nuMtKckVD0JiiT5Dc1mZTqgceYxVGw7GsH+K05jxHOudBya77RqHc0pbUVakprnV5Fc6BRXYjJIsY8KSXXoN5FWt/ry9ji+GFf1t2Kt7VVDUJiX82P8uqFQCdePZWA4ku19sY2/85LdmqzngTfW+LMrJtLq1X/iW60Kxy1DUJjXDIEK9voDv3+0pCS9aBvN738V+MTuTdYl8xxVaQGfZa6i3WjIeArled4Q9i21Z/Ev4nPSTfddBOP3K8eeNjhnt73ugxVptePvgV8ahtING4KWfAyhN30V/qx5w914AwV/3u0StvFhu0kbeMwQqEx7cQ5qZ/EovgKwVptOeN9SG08HPB4arYwxvL+EgoWr0GrFgucf1ek5E9/C24vAYS+297VJk4loktApE2kT6YLbYIHbNwKc3ODnnbUbG2US+NYvVArBMZNgE4iSLrZDCe3fQv53RhMdP0Wv7rjTU2vjE+kqr1Mn7ELHrl/mVbeNvu3bTKQ7jUV/QvtXZuKRajKlOOyL4Fzoy97qdGxsNLuLLxuqcP9A9nLTkqHoyWFgt2EA4E4i+/G7Fv+vqBcBn0q4/7/zEIjCWOTb/4hdqBYOGgLVbZrin5u0Mp3mN/9WbS6h/SsqJqGPE4+D5thKNuVhWf1eVUX6sl3ZeOOefxS6C6z9QL/NRHqt9lZDEmkwkTaRjtNQROc/n8XXRnlKx+PQRztUlR8D/xXYjPMzdvotucnedgiIbFo9helmBNt4FDizxp9dAz60G5XnKR0zkVbVlvOT1nlD0ZbdFDv9U2zuNGhfB4DHexgnjgOptWdZ+z2C/2N4tAEXS1PwnI+6Wbe2O9nvqYT2r4z4rG7fRdi/Pt6RRpJaRn/vCeiYVHPsaDFOLqz3D6xIKwTevpd6NxDIdpS1JPlhu7hRlg2BarDY4v89ZFgUGyvQ5Vdo6nSW7CXCdvZ5R4T79zHFVL+6GSOzgcRgP1alPVeHO1uHt+rV6ZhZ8+6oFWkpHpsT2Y9Bwqme9nKSLduVLv7N04EknPMergpYvyFQhwYMgWJV5tRKMbaRBPp0W95SrUC+XvC+XCDO56XLGP9H2vi5Fz1tlvoluOw+Xmizn9txkvtX2/0zMGk3qg1j7Z7DrUgrdD4nl+Y3+wHHbNt+TOcrhQ6Q5qMQ7cxO8iMPsVKMc/9dsbJmE/oV8EJBn9XP/dXnr+1GtemWIVCKniObT7bpVeltkffjysUt1Yr00ZL25VgXY2V/jXF4i2qfnx3yFFmpGJ+Nlhw/arQxWt9uaVqbbtCFOHStXkA5UeK+dDpW3qXeFxDLOgZGW/ysGU+RlVkwkZaJtGRFxHmlTaTLcKjkfekmialrloLTFRwDzsBQrYlIzm3DfP/Za6lTZx4YR/se/As+Iy3FacwQBPelYEXZq/Bd7+Lf1PXYwwsVHAOLDr9KxfAy5zTwzAPj8J/sOnXh1Qd+/3NDohTN0byKdArVlY328auI9mV1VXRri305WlMMQ5j1xbnV0/EicVSjvSUvqhpPVqSVgh8Cv23YPjdhpaXFSLc15Dlq69i235f42W94+qvMBPBSiZ/fZ4glqV7DdDfnbqztQGLf8ruZMzhErebInip53If8jP14ycfBqKe+Slwm3pUMpV7MOZ7UNDfwpcMUEukYb9vvW2PfJmqOZd3jZsrjIGrnSu6/syUdDzvyJvWi/4G8YtpxpSZoSiI9lXAfTSa0byGO+9SOSZX35TC2vnNMqGiTq8bVt/mXSyl5e7EqHXMivS2hfQsxYX224u3agS/gxqaKBbCeofhVEueA43afEjqvS8EmaybS4fbNUEL7VqWRQMfPOM5mE5Nxyn+kY+UZ9xMlHAOSibRkQt3oRNoTbjXj/WJix2FRL+GOes4svU0ixeOtVud1p79TU5w3BGqQPtqfTmyCbAXCqrarCkU8tjLvMCrd+4ZAETkFvGYY1HQpVqRHEu2LlMbZZETj/bmSxtQ2soVpvFsTriP2jdT2ebXfUMhEOo02lmhfpDTO6nzeez/1TUPWym6T6WCT6OP2i9T2+X0s4uuvZEJdcfJTdR8sJDa+6rbQwXgar2B7nqzw+Hjd011Q50RfCFVqx4rkgWAiHVwffJXwifZoTdvU7nzAVb18eK7CY+TyBtsy3PDz4STeJZC6Pr+vvvU4bHzUENvI3sp3ufD6rJdIXbBiUfsXyBS/0Op+YxXHf9yQK7WEevWsHQPGRA1yE1hKaH+WE+uflPanL9JtGU4wNibT9xym+kVLPs1/nTb8SslKJfoc2e2vSXx4Wg37RplA+0uEsd8LnFljf04kNK5C1MnsDGWbxJd0q/ZuxbH+DNjj5UYp5g/9ZJU5gIeBrcAu4CrwhTGSorE5wm1ezFsrt+zSUn0U0LbUNZfw54R1t6BX+/PzwG3g12v8nf78z6v2szVyiuF1zgFS6F5d63haWbnlO7wNpmYYxhUO6zBKVpVutS/7Ix9TC6vOoyHbGsjYqvO42ZfAOWwi35dnyN7/aHWO+6ym+J7zEqOmefAFoK2GRA1gIl29IbJnJVNNblIb/2WbrPHY+Szy/hsle0F3osWfHakxruYParQD+YF5IU+uBw2JTKRNpAs0SPYWf6t9mXJINjKZrvsYmkyoPyc9J0n1X+T2WiWSSYSJdIm2rbEvOxySwR4DZdsdwLF0xPNZT83jV1pliKw6PUv2pq+VIqXosol0LdZ6Pt2Zg+oxThgLtoRyTE0AOyPqv3Oei6RwrVSnb+RJ9aghUUJ2kK0QGGsSPRdx7Fvtj4tDhdcnVSfT2/yi2pbJgGLkI6BqnE0d/N1TwA+A/w1sJ7v9JqXiS+BPEW//R3ahCrTRtHATFXzZ+TLALxfThFVEugucD2h7lj10pPbcyA/gBeCk4VAi2rmtHWo7GHHcrUjH0y+r2ysVbcdhfKSq3T6pq414uKipNnX57x4GHgF+RTaZ/qgHkhLwcMTbPp9YX9x2ONauj/Ur07+oKJH8MJIvHEcodtaPwfzauod7K4CG6rqHi9S9kVUnkmeJfyEFNdcB4q1IT0Qcd5+1jK9/6qhGPksas+uk1KTG21TAZ1wnq4ZdIbs1vt2wKkJDkSejqVVwfdYyHH3Aj9b582slJu6rn0f+nV0hqWmViyFDokjMEHdlaDyh88aCwzGavqqjOvk6VoKtREuB2FTw5/0JeG/V7x/Gl4YUh1uRb/9SQn3h85bhWu+Z6W0VbcPP7AZJTa1eSKHaBlwgzurQcGLniTMOx6j6a3XbWuF2jAJvYXW4qnbAoS993yZDIAFxP5Pbn1hf9DscKzNFttjWhTaLHhsVRL6muuW154Gf2IWV6AN+bRik+gzy/WdQTxgWBSTWKtFCgrF/3eEY/XFTtUmsGPs8tFSDOivSTm8lqRUr0vFYa0XNjyvejvfZeDVGdeaWMZXCtLfFN95Zw6KajJEt+xtjpehGIn3w4H4dc1hGZb0VQUMYT7bO2gxxTwUqVaqOinSrFdieJntWT6raBLA70m2/lGifDDgso/LpBkl21frIVt5Vd7F7lbXvNEgKzEiLb8MngUOGRhWJtWr0XcJ9MO2wTO54qsMB4CBWmH0WWkrcZ6y9RLALushEunWbTbgPdjgsTaQLdsZE2QRaSt0McLTFQX6ZbGomqUizwGkvfkEmXy7ilGZCXfc8xBdNmk2gpSZXNMYNjSoYZzG06cT7QukeXyE43NDE+V1gj0NTaobhdU4GvpSoXhwAXon4YngkwT4xkW5WQh3KGgJNWhXxsENRap6T+Ql3vam/ZgyTCriwezvWRFrVHnMhGSGb9zqlxPl1vIsrKXcBmNvgpHEGX1DS2gbxuUYTaYXUxyGubHvGc4OklJ30hKICLuCxtjnSncXmtMdvI4/DGNwAFgI9H1wmW1DKyrOktg11cKJxpo9m201at2qnG9RXakZCHYsjWHmWZKLkCagB5nCqqljNeJwqIqPAJNlLfO8WfKzfyJP3KVxLQVLJnuvwBHUSOG7YkrQ34ST6WMO+GEuxsogjKUrD9PaiyJghjEJ//muIzyxaie7NpEmHJCk2mxLZj0XgtR7+vZPUx2GC7HbnQ4YiOXcMgSRJYdjK/c9c9tIOkvaLXiHaS/xTUVmJ7swYVqQlSZHZlOh+LZPNHVwEX/aontVJSZKkQJxg/VUSi2hbDXNbdpBV+O/arETnBoGjWJGWJEWmvyH7ecdYBmXEEOiBY+eWYZAkKQ5HgG+prsq4ALxFNsVXykuZ9wOvUPy8qqm32YYfjw++zyBJkgI2QTaRftUJ0wWyuaxHSa8qO0x6qwlWlURPNvx43GciLUlSvPpbXMzrbDeAs3mCVefLjsN5M+Etvjnl4j2jwGXgdazOS5Ii0mcI7nMY+GVg23Qe+Aj4ELgCfFLgZw8BA2TV8UHgb/NfHyd7rvxR4DbwmEPDY6/kL2zHgPfJ5oQ/ZUgkSV7M4zZDNp/xU4ZCBXkE+MIwSJKUhv9iCNb0KfDvwBLwV8B2Q6IufQBsA/6foZAkKR1WpNvXD2whe35ZasdLwL8C84ZCkiQTaWXPEG82odY6ngbeAa4bCkmSTKS1tgNkj338wlA03gvA18AfDIUkSSbS6tzKEtgvGwqPI0mSZAKgzo0B54CHDEWyXiN7GfUfDIUkSVJ5XNgkjfaKQ1mSJIEV6apNki16ctxQROkJsoVxFg2FJElSGA4DJ7HaG1rzC48kSVrTJkMQhDdxWeTQvAb8m2GQJEmK1wGsDJfZ9pMtBy9JktQRK9LhGzAEpeoHhgyDJElS84yQzQiyN29D+e9HgK1ks0xcpFlV5hfzBFmSJKk0JhvxWyJbsnxlJomBvF/v5L8uA7caFpNb+f5LkiSVxunvtNowcBuYyBPw4fz//6min38VmAfeJltq+1KeEF/P//y6XSRJkkykFZOTZCs1PlbS5y+Rzc98Hvgi//UmztcsSZIC9v8BulCD0CNOttMAAAAASUVORK5CYII=" alt="Strom">
+    <label class="nombre"><span class="lbl">NOMBRE</span><input type="text" name="nombre" aria-label="Nombre"></label>
+    <div class="fecha"><span class="lbl">FECHA CREACION:</span>
+      <input type="text" name="fecha-d" aria-label="Día"><i>/</i><input type="text" name="fecha-m" aria-label="Mes"><i>/</i><input type="text" name="fecha-a" aria-label="Año"></div>
+  </div>
+
+  <div class="top">
+    <div class="left">
+      <div class="cr split">
+        <label class="cell"><span class="cap" style="padding-left:calc(14 * var(--sx));padding-top:1.53mm">SEXO</span><input type="text" name="sexo" aria-label="Sexo"></label>
+        <label class="cell"><span class="cap cap-r" style="padding-top:1.53mm">EDAD</span><input type="text" name="edad" aria-label="Edad"></label>
+      </div>
+      <div class="cr split">
+        <label class="cell"><span class="cap sans" style="padding-left:calc(25 * var(--sx));padding-top:1.34mm">PR</span><input type="text" name="pr" aria-label="PR"></label>
+        <label class="cell"><span class="cap sans" style="padding-left:calc(15 * var(--sx));padding-top:1.34mm">Rango</span><input type="text" name="rango" aria-label="Rango"></label>
+      </div>
+      <label class="cr cell"><span class="cap cap-c" style="padding-top:1.33mm;letter-spacing:.025em">NACIONALIDAD</span><input type="text" name="nacionalidad" aria-label="Nacionalidad"></label>
+      <div class="cr cell">
+        <span class="cap cap-c" style="padding-top:1.26mm;padding-left:calc(129 * var(--sx));letter-spacing:.048em">CLASE / Raza / Origen</span>
+        <div class="triple"><input type="text" name="clase" aria-label="Clase"><i>/</i><input type="text" name="raza" aria-label="Raza"><i>/</i><input type="text" name="origen" aria-label="Origen"></div>
+      </div>
+    </div>
+
+    <div></div>
+
+    <div class="arm">
+      <div class="t" style="padding-top:1.42mm">ARMADURAS</div>
+      <div class="r"><span class="lbl">Armadura</span><input type="text" name="armadura1" aria-label="Armadura 1"></div>
+      <div class="r"><span class="lbl">Armadura</span><input type="text" name="armadura2" aria-label="Armadura 2"></div>
+      <div class="r"><span class="lbl">Armadura</span><input type="text" name="armadura3" aria-label="Armadura 3"></div>
+      <div class="pad"></div>
+    </div>
+
+    <div></div>
+
+    <div class="right">
+      <div class="car">
+        <div class="t" style="padding-top:1.62mm;letter-spacing:.02em">CARACTERISTICAS</div>
+        <div class="rows"><div class="r"><span class="lbl carlbl" style="padding-left:calc(5 * var(--sx))">F<span class="vs">UERZA</span></span><span class="dots dots2" aria-hidden="true"></span><input class="f" type="text" name="car1" aria-label="FUERZA" style="width:calc(200 * var(--sx));margin-right:calc(57 * var(--sx))"></div><div class="r"><span class="lbl carlbl" style="padding-left:calc(5 * var(--sx))">C<span class="vs">ONSTITUCIÓN</span></span><span class="dots dots2" aria-hidden="true"></span><input class="f" type="text" name="car2" aria-label="CONSTITUCIÓN" style="width:calc(200 * var(--sx));margin-right:calc(57 * var(--sx))"></div><div class="r"><span class="lbl carlbl" style="padding-left:calc(5 * var(--sx))">T<span class="vs">AMAÑO</span></span><span class="dots dots2" aria-hidden="true"></span><input class="f" type="text" name="car3" aria-label="TAMAÑO" style="width:calc(200 * var(--sx));margin-right:calc(57 * var(--sx))"></div><div class="r"><span class="lbl carlbl" style="padding-left:calc(5 * var(--sx))">I<span class="vs">NTELIGENCIA</span></span><span class="dots dots2" aria-hidden="true"></span><input class="f" type="text" name="car4" aria-label="INTELIGENCIA" style="width:calc(200 * var(--sx));margin-right:calc(57 * var(--sx))"></div><div class="r"><span class="lbl carlbl" style="padding-left:calc(5 * var(--sx))">P<span class="vs">ODER</span></span><span class="dots dots2" aria-hidden="true"></span><input class="f" type="text" name="car5" aria-label="PODER" style="width:calc(200 * var(--sx));margin-right:calc(57 * var(--sx))"></div><div class="r"><span class="lbl carlbl" style="padding-left:calc(5 * var(--sx))">D<span class="vs">ESTREZA</span></span><span class="dots dots2" aria-hidden="true"></span><input class="f" type="text" name="car6" aria-label="DESTREZA" style="width:calc(200 * var(--sx));margin-right:calc(57 * var(--sx))"></div><div class="r"><span class="lbl carlbl" style="padding-left:calc(5 * var(--sx))">C<span class="vs">ARISMA</span></span><span class="dots dots2" aria-hidden="true"></span><input class="f" type="text" name="car7" aria-label="CARISMA" style="width:calc(200 * var(--sx));margin-right:calc(57 * var(--sx))"></div></div>
+        <div class="pad"></div>
+      </div>
+      <div class="pv">
+        <div class="pvh"><span class="pvlabel">P.V.</span><label class="n"><input type="checkbox" name="pv-6"><span>-6</span></label><label class="n"><input type="checkbox" name="pv-5"><span>-5</span></label><label class="n"><input type="checkbox" name="pv-4"><span>-4</span></label><label class="n"><input type="checkbox" name="pv-3"><span>-3</span></label><label class="n"><input type="checkbox" name="pv-2"><span>-2</span></label><label class="n"><input type="checkbox" name="pv-1"><span>-1</span></label><label class="n"><input type="checkbox" name="pv00"><span>00</span></label></div>
+        <div class="pvg"><label class="n"><input type="checkbox" name="pv01"><span>01</span></label><label class="n"><input type="checkbox" name="pv02"><span>02</span></label><label class="n"><input type="checkbox" name="pv03"><span>03</span></label><label class="n"><input type="checkbox" name="pv04"><span>04</span></label><label class="n"><input type="checkbox" name="pv05"><span>05</span></label><label class="n"><input type="checkbox" name="pv06"><span>06</span></label><label class="n"><input type="checkbox" name="pv07"><span>07</span></label><label class="n"><input type="checkbox" name="pv08"><span>08</span></label><label class="n"><input type="checkbox" name="pv09"><span>09</span></label><label class="n"><input type="checkbox" name="pv10"><span>10</span></label><label class="n"><input type="checkbox" name="pv11"><span>11</span></label><label class="n"><input type="checkbox" name="pv12"><span>12</span></label><label class="n"><input type="checkbox" name="pv13"><span>13</span></label><label class="n"><input type="checkbox" name="pv14"><span>14</span></label><label class="n"><input type="checkbox" name="pv15"><span>15</span></label><label class="n"><input type="checkbox" name="pv16"><span>16</span></label><label class="n"><input type="checkbox" name="pv17"><span>17</span></label><label class="n"><input type="checkbox" name="pv18"><span>18</span></label><label class="n"><input type="checkbox" name="pv19"><span>19</span></label><label class="n"><input type="checkbox" name="pv20"><span>20</span></label><label class="n"><input type="checkbox" name="pv21"><span>21</span></label><label class="n"><input type="checkbox" name="pv22"><span>22</span></label><label class="n"><input type="checkbox" name="pv23"><span>23</span></label><label class="n"><input type="checkbox" name="pv24"><span>24</span></label><label class="n"><input type="checkbox" name="pv25"><span>25</span></label><label class="n"><input type="checkbox" name="pv26"><span>26</span></label><label class="n"><input type="checkbox" name="pv27"><span>27</span></label><label class="n"><input type="checkbox" name="pv28"><span>28</span></label><label class="n"><input type="checkbox" name="pv29"><span>29</span></label><label class="n"><input type="checkbox" name="pv30"><span>30</span></label></div>
+        <label class="hg"><span class="lbl">Herida grave</span><input type="text" name="herida-grave" aria-label="Herida grave"></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="sm">
+    <div class="smh">
+      <label class="intlib"><span class="lbl">INT. Libre:</span><input type="text" name="int-libre" aria-label="INT. Libre"></label>
+      <div class="t" style="padding-top:1.77mm;letter-spacing:.02em">SALUD MENTAL</div>
+    </div>
+    <div class="smg"><label class="n"><input type="checkbox" name="sm01"><span>01</span></label><label class="n"><input type="checkbox" name="sm02"><span>02</span></label><label class="n"><input type="checkbox" name="sm03"><span>03</span></label><label class="n"><input type="checkbox" name="sm04"><span>04</span></label><label class="n"><input type="checkbox" name="sm05"><span>05</span></label><label class="n"><input type="checkbox" name="sm06"><span>06</span></label><label class="n"><input type="checkbox" name="sm07"><span>07</span></label><label class="n"><input type="checkbox" name="sm08"><span>08</span></label><label class="n"><input type="checkbox" name="sm09"><span>09</span></label><label class="n"><input type="checkbox" name="sm10"><span>10</span></label><label class="n"><input type="checkbox" name="sm11"><span>11</span></label><label class="n"><input type="checkbox" name="sm12"><span>12</span></label><label class="n"><input type="checkbox" name="sm13"><span>13</span></label><label class="n"><input type="checkbox" name="sm14"><span>14</span></label><label class="n"><input type="checkbox" name="sm15"><span>15</span></label><label class="n"><input type="checkbox" name="sm16"><span>16</span></label><label class="n"><input type="checkbox" name="sm17"><span>17</span></label><label class="n"><input type="checkbox" name="sm18"><span>18</span></label><label class="n"><input type="checkbox" name="sm19"><span>19</span></label><label class="n"><input type="checkbox" name="sm20"><span>20</span></label><label class="n"><input type="checkbox" name="sm21"><span>21</span></label><label class="n"><input type="checkbox" name="sm22"><span>22</span></label><label class="n"><input type="checkbox" name="sm23"><span>23</span></label><label class="n"><input type="checkbox" name="sm24"><span>24</span></label><label class="n"><input type="checkbox" name="sm25"><span>25</span></label><label class="n"><input type="checkbox" name="sm26"><span>26</span></label><label class="n"><input type="checkbox" name="sm27"><span>27</span></label><label class="n"><input type="checkbox" name="sm28"><span>28</span></label><label class="n"><input type="checkbox" name="sm29"><span>29</span></label><label class="n"><input type="checkbox" name="sm30"><span>30</span></label><label class="n"><input type="checkbox" name="sm31"><span>31</span></label><label class="n"><input type="checkbox" name="sm32"><span>32</span></label><label class="n"><input type="checkbox" name="sm33"><span>33</span></label><label class="n"><input type="checkbox" name="sm34"><span>34</span></label><label class="n"><input type="checkbox" name="sm35"><span>35</span></label><label class="n"><input type="checkbox" name="sm36"><span>36</span></label><label class="n"><input type="checkbox" name="sm37"><span>37</span></label><label class="n"><input type="checkbox" name="sm38"><span>38</span></label><label class="n"><input type="checkbox" name="sm39"><span>39</span></label><label class="n"><input type="checkbox" name="sm40"><span>40</span></label><label class="n"><input type="checkbox" name="sm41"><span>41</span></label><label class="n"><input type="checkbox" name="sm42"><span>42</span></label><label class="n"><input type="checkbox" name="sm43"><span>43</span></label><label class="n"><input type="checkbox" name="sm44"><span>44</span></label><label class="n"><input type="checkbox" name="sm45"><span>45</span></label><label class="n"><input type="checkbox" name="sm46"><span>46</span></label><label class="n"><input type="checkbox" name="sm47"><span>47</span></label><label class="n"><input type="checkbox" name="sm48"><span>48</span></label><label class="n"><input type="checkbox" name="sm49"><span>49</span></label><label class="n"><input type="checkbox" name="sm50"><span>50</span></label><label class="n"><input type="checkbox" name="sm51"><span>51</span></label><label class="n"><input type="checkbox" name="sm52"><span>52</span></label><label class="n"><input type="checkbox" name="sm53"><span>53</span></label><label class="n"><input type="checkbox" name="sm54"><span>54</span></label><label class="n"><input type="checkbox" name="sm55"><span>55</span></label><label class="n"><input type="checkbox" name="sm56"><span>56</span></label><label class="n"><input type="checkbox" name="sm57"><span>57</span></label><label class="n"><input type="checkbox" name="sm58"><span>58</span></label><label class="n"><input type="checkbox" name="sm59"><span>59</span></label><label class="n"><input type="checkbox" name="sm60"><span>60</span></label><label class="n"><input type="checkbox" name="sm61"><span>61</span></label><label class="n"><input type="checkbox" name="sm62"><span>62</span></label><label class="n"><input type="checkbox" name="sm63"><span>63</span></label><label class="n"><input type="checkbox" name="sm64"><span>64</span></label><label class="n"><input type="checkbox" name="sm65"><span>65</span></label><label class="n"><input type="checkbox" name="sm66"><span>66</span></label><label class="n"><input type="checkbox" name="sm67"><span>67</span></label><label class="n"><input type="checkbox" name="sm68"><span>68</span></label><label class="n"><input type="checkbox" name="sm69"><span>69</span></label><label class="n"><input type="checkbox" name="sm70"><span>70</span></label><label class="n"><input type="checkbox" name="sm71"><span>71</span></label><label class="n"><input type="checkbox" name="sm72"><span>72</span></label><label class="n"><input type="checkbox" name="sm73"><span>73</span></label><label class="n"><input type="checkbox" name="sm74"><span>74</span></label><label class="n"><input type="checkbox" name="sm75"><span>75</span></label><label class="n"><input type="checkbox" name="sm76"><span>76</span></label><label class="n"><input type="checkbox" name="sm77"><span>77</span></label><label class="n"><input type="checkbox" name="sm78"><span>78</span></label><label class="n"><input type="checkbox" name="sm79"><span>79</span></label><label class="n"><input type="checkbox" name="sm80"><span>80</span></label><label class="n"><input type="checkbox" name="sm81"><span>81</span></label><label class="n"><input type="checkbox" name="sm82"><span>82</span></label><label class="n"><input type="checkbox" name="sm83"><span>83</span></label><label class="n"><input type="checkbox" name="sm84"><span>84</span></label><label class="n"><input type="checkbox" name="sm85"><span>85</span></label><label class="n"><input type="checkbox" name="sm86"><span>86</span></label><label class="n"><input type="checkbox" name="sm87"><span>87</span></label><label class="n"><input type="checkbox" name="sm88"><span>88</span></label><label class="n"><input type="checkbox" name="sm89"><span>89</span></label><label class="n"><input type="checkbox" name="sm90"><span>90</span></label><label class="n"><input type="checkbox" name="sm91"><span>91</span></label><label class="n"><input type="checkbox" name="sm92"><span>92</span></label><label class="n"><input type="checkbox" name="sm93"><span>93</span></label><label class="n"><input type="checkbox" name="sm94"><span>94</span></label><label class="n"><input type="checkbox" name="sm95"><span>95</span></label><label class="n"><input type="checkbox" name="sm96"><span>96</span></label><label class="n"><input type="checkbox" name="sm97"><span>97</span></label><label class="n"><input type="checkbox" name="sm98"><span>98</span></label><label class="n"><input type="checkbox" name="sm99"><span>99</span></label></div>
+    <div class="pad"></div>
+  </div>
+
+  <div class="mid">
+    <div class="midleft">
+      <div class="con">
+        <div class="t" style="padding-top:1.91mm">CONOCIMIENTO</div>
+        <div class="rows"><div class="r"><span class="lbl" style="margin-left:auto;margin-right:calc(31 * var(--sx))">Bonus</span><input class="f" type="text" name="bonus-con" aria-label="Bonus" style="width:calc(120 * var(--sx));margin-right:calc(64 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(29 * var(--sx))">Evaluar un tesoro</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="con1-v" aria-label="Evaluar un tesoro" style="width:calc(122 * var(--sx))"><input class="ck" type="checkbox" name="con1-m" aria-label="Marcado" style="margin-right:calc(28 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(29 * var(--sx))">Primeros auxilios</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="con2-v" aria-label="Primeros auxilios" style="width:calc(122 * var(--sx))"><input class="ck" type="checkbox" name="con2-m" aria-label="Marcado" style="margin-right:calc(28 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(29 * var(--sx))">Cartografía</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="con3-v" aria-label="Cartografía" style="width:calc(122 * var(--sx))"><input class="ck" type="checkbox" name="con3-m" aria-label="Marcado" style="margin-right:calc(28 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(29 * var(--sx))">Memorizar</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="con4-v" aria-label="Memorizar" style="width:calc(122 * var(--sx))"><input class="ck" type="checkbox" name="con4-m" aria-label="Marcado" style="margin-right:calc(28 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(29 * var(--sx))">Música y leyendas</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="con5-v" aria-label="Música y leyendas" style="width:calc(122 * var(--sx))"><input class="ck" type="checkbox" name="con5-m" aria-label="Marcado" style="margin-right:calc(28 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(29 * var(--sx))">Navegar</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="con6-v" aria-label="Navegar" style="width:calc(122 * var(--sx))"><input class="ck" type="checkbox" name="con6-m" aria-label="Marcado" style="margin-right:calc(28 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(29 * var(--sx))">Conocimiento de las Plantas</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="con7-v" aria-label="Conocimiento de las Plantas" style="width:calc(122 * var(--sx))"><input class="ck" type="checkbox" name="con7-m" aria-label="Marcado" style="margin-right:calc(28 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(29 * var(--sx))">Conocimiento de los venenos</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="con8-v" aria-label="Conocimiento de los venenos" style="width:calc(122 * var(--sx))"><input class="ck" type="checkbox" name="con8-m" aria-label="Marcado" style="margin-right:calc(28 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(29 * var(--sx))">Artesanado</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="con9-v" aria-label="Artesanado" style="width:calc(122 * var(--sx))"><input class="ck" type="checkbox" name="con9-m" aria-label="Marcado" style="margin-right:calc(28 * var(--sx))"></div></div>
+        <div class="pad"></div>
+      </div>
+      <div class="cual">
+        <div class="t" style="padding-top:3.90mm">CUALIDADES</div>
+        <div class="lines"><div class="r"><input type="text" name="cualidad1" aria-label="Cualidad 1"></div><div class="r"><input type="text" name="cualidad2" aria-label="Cualidad 2"></div><div class="r"><input type="text" name="cualidad3" aria-label="Cualidad 3"></div><div class="r"><input type="text" name="cualidad4" aria-label="Cualidad 4"></div><div class="r"><input type="text" name="cualidad5" aria-label="Cualidad 5"></div><div class="r"><input type="text" name="cualidad6" aria-label="Cualidad 6"></div></div>
+        <label class="r pts"><span class="lbl">PUNTOS SIN USAR:</span><input type="text" name="puntos-sin-usar" aria-label="Puntos sin usar"></label>
+        <div class="pad"></div>
+      </div>
+    </div>
+    <div class="midright">
+      <div class="armas">
+        <div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><span class="lbl ttl" style="grid-column:2">ARMAS</span><span class="lbl hd" style="grid-column:4">Ataque</span><span class="lbl hd" style="grid-column:6">At.Arr</span><span class="lbl hd" style="grid-column:8">Daño</span><span class="lbl hd" style="grid-column:10">Parada</span></div>
+        <div class="rows">
+          <div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><span class="lbl" style="grid-column:2;justify-self:end">Bonus</span><input class="f" type="text" name="armas-bonus-0" aria-label="Bonus Ataque" style="grid-column:4"><input class="f" type="text" name="armas-bonus-1" aria-label="Bonus At.Arr" style="grid-column:6"><input class="f" type="text" name="armas-bonus-2" aria-label="Bonus Daño" style="grid-column:8"><input class="f" type="text" name="armas-bonus-3" aria-label="Bonus Parada" style="grid-column:10"></div>
+          <div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas1-nombre" aria-label="Arma 1" style="grid-column:2"><input class="f" type="text" name="armas1-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas1-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas1-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas1-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas2-nombre" aria-label="Arma 2" style="grid-column:2"><input class="f" type="text" name="armas2-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas2-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas2-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas2-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas3-nombre" aria-label="Arma 3" style="grid-column:2"><input class="f" type="text" name="armas3-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas3-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas3-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas3-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas4-nombre" aria-label="Arma 4" style="grid-column:2"><input class="f" type="text" name="armas4-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas4-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas4-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas4-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas5-nombre" aria-label="Arma 5" style="grid-column:2"><input class="f" type="text" name="armas5-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas5-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas5-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas5-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(26 * var(--sx)) calc(575 * var(--sx)) calc(30 * var(--sx)) calc(131 * var(--sx)) calc(34 * var(--sx)) calc(130 * var(--sx)) calc(35 * var(--sx)) calc(386 * var(--sx)) calc(22 * var(--sx)) calc(119 * var(--sx)) 1fr"><input class="f" type="text" name="armas6-nombre" aria-label="Arma 6" style="grid-column:2"><input class="f" type="text" name="armas6-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="armas6-1" aria-label="At.Arr" style="grid-column:6"><input class="f" type="text" name="armas6-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="armas6-3" aria-label="Parada" style="grid-column:10"></div>
+        </div>
+      </div>
+      <div class="mont">
+        <div class="r gr" style="grid-template-columns:calc(12 * var(--sx)) calc(580 * var(--sx)) calc(30 * var(--sx)) calc(132 * var(--sx)) calc(47 * var(--sx)) calc(132 * var(--sx)) calc(22 * var(--sx)) calc(390 * var(--sx)) calc(22 * var(--sx)) calc(120 * var(--sx)) 1fr"><span class="lbl t2" style="grid-column:2">ARMAS EN MONTURA</span><span class="lbl hd" style="grid-column:4">Ataque</span><span class="lbl hd" style="grid-column:6"></span><span class="lbl hd" style="grid-column:8">Daño</span><span class="lbl hd" style="grid-column:10">Parada</span></div>
+        <div class="rows">
+          <div class="r gr" style="grid-template-columns:calc(12 * var(--sx)) calc(580 * var(--sx)) calc(30 * var(--sx)) calc(132 * var(--sx)) calc(47 * var(--sx)) calc(132 * var(--sx)) calc(22 * var(--sx)) calc(390 * var(--sx)) calc(22 * var(--sx)) calc(120 * var(--sx)) 1fr"><span class="lbl" style="grid-column:2;justify-self:end">Bonus</span><input class="f" type="text" name="montura-bonus-0" aria-label="Bonus Ataque" style="grid-column:4"><input class="f" type="text" name="montura-bonus-1" aria-label="Bonus Columna sin encabezado" style="grid-column:6"><input class="f" type="text" name="montura-bonus-2" aria-label="Bonus Daño" style="grid-column:8"><input class="f" type="text" name="montura-bonus-3" aria-label="Bonus Parada" style="grid-column:10"></div>
+          <div class="r gr" style="grid-template-columns:calc(12 * var(--sx)) calc(580 * var(--sx)) calc(30 * var(--sx)) calc(132 * var(--sx)) calc(47 * var(--sx)) calc(132 * var(--sx)) calc(22 * var(--sx)) calc(390 * var(--sx)) calc(22 * var(--sx)) calc(120 * var(--sx)) 1fr"><input class="f" type="text" name="montura1-nombre" aria-label="Arma 1" style="grid-column:2"><input class="f" type="text" name="montura1-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="montura1-1" aria-label="Columna sin encabezado" style="grid-column:6"><input class="f" type="text" name="montura1-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="montura1-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(12 * var(--sx)) calc(580 * var(--sx)) calc(30 * var(--sx)) calc(132 * var(--sx)) calc(47 * var(--sx)) calc(132 * var(--sx)) calc(22 * var(--sx)) calc(390 * var(--sx)) calc(22 * var(--sx)) calc(120 * var(--sx)) 1fr"><input class="f" type="text" name="montura2-nombre" aria-label="Arma 2" style="grid-column:2"><input class="f" type="text" name="montura2-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="montura2-1" aria-label="Columna sin encabezado" style="grid-column:6"><input class="f" type="text" name="montura2-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="montura2-3" aria-label="Parada" style="grid-column:10"></div><div class="r gr" style="grid-template-columns:calc(12 * var(--sx)) calc(580 * var(--sx)) calc(30 * var(--sx)) calc(132 * var(--sx)) calc(47 * var(--sx)) calc(132 * var(--sx)) calc(22 * var(--sx)) calc(390 * var(--sx)) calc(22 * var(--sx)) calc(120 * var(--sx)) 1fr"><input class="f" type="text" name="montura3-nombre" aria-label="Arma 3" style="grid-column:2"><input class="f" type="text" name="montura3-0" aria-label="Ataque" style="grid-column:4"><input class="f" type="text" name="montura3-1" aria-label="Columna sin encabezado" style="grid-column:6"><input class="f" type="text" name="montura3-2" aria-label="Daño" style="grid-column:8"><input class="f" type="text" name="montura3-3" aria-label="Parada" style="grid-column:10"></div>
+        </div>
+        <div class="pad"></div>
+      </div>
+      <div class="cm">
+        <div class="com">
+          <div class="t" style="padding-top:2.24mm">COMUNICACION</div>
+          <div class="rows"><div class="r"><span class="lbl" style="margin-left:auto;margin-right:calc(46 * var(--sx))">Bonus</span><input class="f" type="text" name="bonus-com" aria-label="Bonus" style="width:calc(147 * var(--sx));margin-right:calc(63 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(30 * var(--sx))">Cantar</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="com1-v" aria-label="Cantar" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="com1-m" aria-label="Marcado" style="margin-right:calc(29 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(30 * var(--sx))">Crédito</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="com2-v" aria-label="Crédito" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="com2-m" aria-label="Marcado" style="margin-right:calc(29 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(30 * var(--sx))">Elocuencia</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="com3-v" aria-label="Elocuencia" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="com3-m" aria-label="Marcado" style="margin-right:calc(29 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(30 * var(--sx))">Persuadir (10%)</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="com4-v" aria-label="Persuadir (10%)" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="com4-m" aria-label="Marcado" style="margin-right:calc(29 * var(--sx))"></div><div class="r "><input class="f nm" type="text" name="com5-n" aria-label="Habilidad 5" style="margin-left:calc(30 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="com5-v" aria-label="Valor" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="com5-m" aria-label="Marcado" style="margin-right:calc(29 * var(--sx))"></div><div class="r "><input class="f nm" type="text" name="com6-n" aria-label="Habilidad 6" style="margin-left:calc(30 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="com6-v" aria-label="Valor" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="com6-m" aria-label="Marcado" style="margin-right:calc(29 * var(--sx))"></div><div class="r "><input class="f nm" type="text" name="com7-n" aria-label="Habilidad 7" style="margin-left:calc(30 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="com7-v" aria-label="Valor" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="com7-m" aria-label="Marcado" style="margin-right:calc(29 * var(--sx))"></div></div>
+          <div class="pad"></div>
+        </div>
+        <div class="man">
+          <div class="t" style="padding-top:2.24mm">MANIPULACION</div>
+          <div class="rows"><div class="r"><span class="lbl" style="margin-left:auto;margin-right:calc(46 * var(--sx))">Bonus</span><input class="f" type="text" name="bonus-man" aria-label="Bonus" style="width:calc(146 * var(--sx));margin-right:calc(60 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(28 * var(--sx))">Forzar cerraduras</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="man1-v" aria-label="Forzar cerraduras" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="man1-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(28 * var(--sx))">Hacer/Deshacer nudos</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="man2-v" aria-label="Hacer/Deshacer nudos" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="man2-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(28 * var(--sx))">Juegos de manos</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="man3-v" aria-label="Juegos de manos" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="man3-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(28 * var(--sx))">Malabares</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="man4-v" aria-label="Malabares" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="man4-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(28 * var(--sx))">Montar/Desmontar trampas</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="man5-v" aria-label="Montar/Desmontar trampas" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="man5-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><input class="f nm" type="text" name="man6-n" aria-label="Habilidad 6" style="margin-left:calc(28 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="man6-v" aria-label="Valor" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="man6-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><input class="f nm" type="text" name="man7-n" aria-label="Habilidad 7" style="margin-left:calc(28 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="man7-v" aria-label="Valor" style="width:calc(150 * var(--sx))"><input class="ck" type="checkbox" name="man7-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div></div>
+          <div class="pad"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bot">
+    <div>
+      <div class="t" style="padding-top:2.21mm">PERCEPCION</div>
+      <div class="rows"><div class="r"><span class="lbl" style="margin-left:auto;margin-right:calc(48 * var(--sx))">Bonus</span><input class="f" type="text" name="bonus-per" aria-label="Bonus" style="width:calc(119 * var(--sx));margin-right:calc(58 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Buscar</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="per1-v" aria-label="Buscar" style="width:calc(123 * var(--sx))"><input class="ck" type="checkbox" name="per1-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Degustar</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="per2-v" aria-label="Degustar" style="width:calc(123 * var(--sx))"><input class="ck" type="checkbox" name="per2-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Equilibrio (10%)</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="per3-v" aria-label="Equilibrio (10%)" style="width:calc(123 * var(--sx))"><input class="ck" type="checkbox" name="per3-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Escuchar (10%)</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="per4-v" aria-label="Escuchar (10%)" style="width:calc(123 * var(--sx))"><input class="ck" type="checkbox" name="per4-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Olfatear</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="per5-v" aria-label="Olfatear" style="width:calc(123 * var(--sx))"><input class="ck" type="checkbox" name="per5-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Seguir rastros</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="per6-v" aria-label="Seguir rastros" style="width:calc(123 * var(--sx))"><input class="ck" type="checkbox" name="per6-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Ver (10%)</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="per7-v" aria-label="Ver (10%)" style="width:calc(123 * var(--sx))"><input class="ck" type="checkbox" name="per7-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div><div class="r last"><input class="f nm" type="text" name="per8-n" aria-label="Habilidad 8" style="margin-left:calc(34 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="per8-v" aria-label="Valor" style="width:calc(123 * var(--sx))"><input class="ck" type="checkbox" name="per8-m" aria-label="Marcado" style="margin-right:calc(24 * var(--sx))"></div></div>
+    </div>
+    <div>
+      <div class="t" style="padding-top:2.21mm">AGILIDAD</div>
+      <div class="rows"><div class="r"><span class="lbl" style="margin-left:auto;margin-right:calc(46 * var(--sx))">Bonus</span><input class="f" type="text" name="bonus-agi" aria-label="Bonus" style="width:calc(148 * var(--sx));margin-right:calc(60 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Equitación</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="agi1-v" aria-label="Equitación" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="agi1-m" aria-label="Marcado" style="margin-right:calc(27 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Evitar</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="agi2-v" aria-label="Evitar" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="agi2-m" aria-label="Marcado" style="margin-right:calc(27 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Hacer volteretas</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="agi3-v" aria-label="Hacer volteretas" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="agi3-m" aria-label="Marcado" style="margin-right:calc(27 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Nadar</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="agi4-v" aria-label="Nadar" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="agi4-m" aria-label="Marcado" style="margin-right:calc(27 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Saltar (10%)</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="agi5-v" aria-label="Saltar (10%)" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="agi5-m" aria-label="Marcado" style="margin-right:calc(27 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(34 * var(--sx))">Trepar (10%)</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="agi6-v" aria-label="Trepar (10%)" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="agi6-m" aria-label="Marcado" style="margin-right:calc(27 * var(--sx))"></div><div class="r "><input class="f nm" type="text" name="agi7-n" aria-label="Habilidad 7" style="margin-left:calc(34 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="agi7-v" aria-label="Valor" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="agi7-m" aria-label="Marcado" style="margin-right:calc(27 * var(--sx))"></div><div class="r last"><input class="f nm" type="text" name="agi8-n" aria-label="Habilidad 8" style="margin-left:calc(34 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="agi8-v" aria-label="Valor" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="agi8-m" aria-label="Marcado" style="margin-right:calc(27 * var(--sx))"></div></div>
+    </div>
+    <div>
+      <div class="t" style="padding-top:2.21mm">DISCRECION</div>
+      <div class="rows"><div class="r"><span class="lbl" style="margin-left:auto;margin-right:calc(47 * var(--sx))">Bonus</span><input class="f" type="text" name="bonus-dis" aria-label="Bonus" style="width:calc(146 * var(--sx));margin-right:calc(58 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(31 * var(--sx))">Disimular</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="dis1-v" aria-label="Disimular" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="dis1-m" aria-label="Marcado" style="margin-right:calc(22 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(31 * var(--sx))">Emboscada</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="dis2-v" aria-label="Emboscada" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="dis2-m" aria-label="Marcado" style="margin-right:calc(22 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(31 * var(--sx))">Esconderse (10%)</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="dis3-v" aria-label="Esconderse (10%)" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="dis3-m" aria-label="Marcado" style="margin-right:calc(22 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(31 * var(--sx))">Movimiento silencioso (10%)</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="dis4-v" aria-label="Movimiento silencioso (10%)" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="dis4-m" aria-label="Marcado" style="margin-right:calc(22 * var(--sx))"></div><div class="r "><span class="lbl" style="padding-left:calc(31 * var(--sx))">Robar bolsas</span><span class="dots" aria-hidden="true"></span><input class="f v" type="text" name="dis5-v" aria-label="Robar bolsas" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="dis5-m" aria-label="Marcado" style="margin-right:calc(22 * var(--sx))"></div><div class="r "><input class="f nm" type="text" name="dis6-n" aria-label="Habilidad 6" style="margin-left:calc(31 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="dis6-v" aria-label="Valor" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="dis6-m" aria-label="Marcado" style="margin-right:calc(22 * var(--sx))"></div><div class="r "><input class="f nm" type="text" name="dis7-n" aria-label="Habilidad 7" style="margin-left:calc(31 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="dis7-v" aria-label="Valor" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="dis7-m" aria-label="Marcado" style="margin-right:calc(22 * var(--sx))"></div><div class="r last"><input class="f nm" type="text" name="dis8-n" aria-label="Habilidad 8" style="margin-left:calc(31 * var(--sx));width:calc(496 * var(--sx))"><span class="sp"></span><input class="f v" type="text" name="dis8-v" aria-label="Valor" style="width:calc(148 * var(--sx))"><input class="ck" type="checkbox" name="dis8-m" aria-label="Marcado" style="margin-right:calc(22 * var(--sx))"></div></div>
+    </div>
+  </div>
+
+  <div class="gap">
+    <label class="notas"><span class="lbl">NOTAS</span><input type="text" name="notas" aria-label="Notas"></label>
+  </div>
+
+  <div class="foot">
+    <div class="hoja">Hoja de Personaje</div>
+    <label class="jug"><span class="lbl">Jugador</span><input type="text" name="jugador" aria-label="Jugador"></label>
+  </div>
+
+</form>
+</div></div>
+</div>
+</div>
+<script>(function () {
+  var form = document.getElementById('ficha');
+  var KEY = 'ficha-strom:' + location.pathname;
+
+  function fields() { return form.querySelectorAll('input'); }
+  function save() {
+    var data = {};
+    fields().forEach(function (el) {
+      data[el.name] = el.type === 'checkbox' ? el.checked : el.value;
+    });
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  }
+  function load() {
+    var raw;
+    try { raw = localStorage.getItem(KEY); } catch (e) { return; }
+    if (!raw) return;
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { return; }
+    fields().forEach(function (el) {
+      if (!(el.name in data)) return;
+      if (el.type === 'checkbox') el.checked = !!data[el.name];
+      else el.value = data[el.name];
+    });
+  }
+
+  form.addEventListener('input', save);
+  form.addEventListener('change', save);
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+
+  /* --- Datos que llegan desde el generador (ficha_strom.html#ficha=...) --- */
+  function leerPrecarga() {
+    var m = (location.hash || '').match(/^#ficha=([^&]+)/);
+    if (!m) return null;
+    try {
+      var binario = atob(decodeURIComponent(m[1]));
+      var bytes = new Uint8Array(binario.length);
+      for (var i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+      return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    } catch (e) { return null; }
+  }
+  function aplicarPrecarga(data) {
+    // La ficha se rehace entera: lo que hubiera escrito a mano el jugador
+    // queda sustituido por los datos que manda el generador.
+    fields().forEach(function (el) {
+      if (el.type === 'checkbox') el.checked = false;
+      else el.value = '';
+    });
+    fields().forEach(function (el) {
+      if (!(el.name in data)) return;
+      if (el.type === 'checkbox') el.checked = !!data[el.name];
+      else el.value = data[el.name];
+    });
+  }
+
+  var precarga = leerPrecarga();
+  if (precarga) {
+    aplicarPrecarga(precarga);
+    save();
+    // Se limpia el fragmento: recargar la página no debe volver a sobrescribir la ficha.
+    if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    var aviso = document.getElementById('aviso-relleno');
+    if (aviso) aviso.hidden = false;
+  } else {
+    load();
+  }
+
+  document.getElementById('btn-print').addEventListener('click', function () { window.print(); });
+  document.getElementById('btn-clear').addEventListener('click', function () {
+    if (!confirm('Vaciar toda la ficha? Se borraran los datos guardados en este navegador.')) return;
+    form.reset();
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    var aviso = document.getElementById('aviso-relleno');
+    if (aviso) aviso.hidden = true;
+  });
+
+  // En pantallas estrechas se reduce la hoja para que quepa entera.
+  var page = document.getElementById('page'), stage = document.getElementById('stage');
+  function fit() {
+    var s = Math.min(1, (window.innerWidth - 16) / page.offsetWidth);
+    page.style.transform = s < 1 ? 'scale(' + s + ')' : '';
+    stage.style.height = s < 1 ? (page.offsetHeight * s) + 'px' : '';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+})();
+</script>
+</body>
+</html>

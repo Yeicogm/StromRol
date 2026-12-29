@@ -155,7 +155,6 @@ export default function ListaExitosSection({ isActive, emptyMessage }: ListaExit
   }
 
   const podio = personajes.slice(0, 3);
-  const medalEmojis = ["🥇", "🥈", "🥉"];
 
   return (
     <section className="lista-exitos" aria-label="Lista de éxitos">
@@ -163,7 +162,6 @@ export default function ListaExitosSection({ isActive, emptyMessage }: ListaExit
         {podio.map((personaje, index) => {
           const puesto = index + 1;
           const etiquetaPuesto = ETIQUETA_PUESTO[puesto] ?? `Puesto ${puesto}`;
-          const medalEmoji = medalEmojis[index];
 
           return (
             <article
@@ -172,7 +170,9 @@ export default function ListaExitosSection({ isActive, emptyMessage }: ListaExit
               role="listitem"
             >
               <div className="lista-exitos-podio-medal">
-                <span className="lista-exitos-podio-emoji">{medalEmoji}</span>
+                <span className="lista-exitos-podio-sello" aria-hidden="true">
+                  {puesto}
+                </span>
               </div>
               <p className="lista-exitos-podio-etiqueta">{etiquetaPuesto}</p>
               <h3 className="lista-exitos-podio-nombre">{personaje.nombrePersonaje}</h3>

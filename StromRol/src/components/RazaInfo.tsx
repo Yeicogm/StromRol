@@ -10,17 +10,6 @@ export default function RazaInfo({ raza }: Props) {
       <hr className="raza-divider" />
       <div className="raza-info-grid">
         <div className="raza-section">
-          <h4 className="raza-section-title">Características</h4>
-          <div className="raza-list">
-            {Object.entries(raza.caracteristicas).map(([carac, valor]) => (
-              <div key={carac} className="raza-list-item">
-                <span className="raza-characteristic-name">{carac}:</span>
-                <span className="raza-chip raza-chip-secondary">{valor}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="raza-section">
           <h4 className="raza-section-title">Bonificaciones</h4>
           <div className="raza-list">
             {Object.entries(raza.bonificaciones).map(([habilidad, bonus]) => (
