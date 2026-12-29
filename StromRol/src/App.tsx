@@ -30,9 +30,9 @@ import ResultadoHabilidades, { type HabilidadesResultado } from "./components/Re
 import {
   calcularCaracteristicasFinales,
   obtenerLimitacionesClase,
+  obtenerLimitacionesMinimo,
   validarLimitesCaracteristica,
   aplicarVariaciones,
-  obtenerCaracteristicasFijas,
   construirDesgloseDados,
   construirDesgloseEstructurado,
   type LimitacionCaracteristica,
@@ -326,10 +326,6 @@ function App() {
             : undefined
         : undefined;
 
-      // Características con valor fijo (p.ej. "PODER 5D8" del Hechicero):
-      // no admiten sumas de dados adicionales, ni de la clase ni de la nacionalidad.
-      const caracteristicasFijas = obtenerCaracteristicasFijas(variacionClase);
-
       // Si la raza es SELOROK o DEMONIO, calcular solo con la raza, pero aplicar variaciones de nacionalidad si existen
       let resultadoBase = calcularCaracteristicasFinales(
         razaSeleccionada,
@@ -341,10 +337,10 @@ function App() {
           : undefined,
       );
       if (nacionalidadSeleccionada && nacionalidadSeleccionada.variacion_caracteristicas) {
+        // La nacionalidad se aplica siempre, también sobre valores fijos
         resultadoBase = aplicarVariaciones(
           resultadoBase,
           nacionalidadSeleccionada.variacion_caracteristicas,
-          caracteristicasFijas,
         );
       }
       setResultado(resultadoBase);
@@ -391,15 +387,17 @@ function App() {
     }
   }, [razaSeleccionada, claseSeleccionada, nacionalidadSeleccionada]);
 
-  // Actualiza límites MIN/MAX de características según la clase seleccionada.
+  // Actualiza límites MIN/MAX de características según la clase seleccionada
+  // y los mínimos de valor final declarados por la nacionalidad ("(N)").
   useEffect(() => {
-    if (claseSeleccionada) {
-      const nuevasLimitaciones = obtenerLimitacionesClase(claseSeleccionada);
-      setLimitaciones(nuevasLimitaciones);
-    } else {
-      setLimitaciones([]);
-    }
-  }, [claseSeleccionada]);
+    const nuevasLimitaciones = [
+      ...obtenerLimitacionesClase(claseSeleccionada ?? undefined),
+      ...obtenerLimitacionesMinimo(
+        nacionalidadSeleccionada?.variacion_caracteristicas,
+      ),
+    ];
+    setLimitaciones(nuevasLimitaciones);
+  }, [claseSeleccionada, nacionalidadSeleccionada]);
 
   const tituloSeccion =
     activeTab === "generador"

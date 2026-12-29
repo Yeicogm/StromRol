@@ -34,17 +34,24 @@ export function esValorFijo(cambio: string): boolean {
 /**
  * Parsea una variación de característica al formato { atributo, cambio }.
  * Acepta "Inteligencia +1", "+1D PODER", "PODER 5D8", "-2 INTELIGENCIA", etc.
+ *
+ * Admite además el sufijo de valor mínimo entre paréntesis: "Tamaño-2(4)"
+ * significa "resta 2, con un mínimo final de 4 puntos".
  */
 function parsearVariacion(
   variacion: string,
-): { atributo: NombreCaracteristica; cambio: string } | null {
+): {
+  atributo: NombreCaracteristica;
+  cambio: string;
+  minimo?: number;
+} | null {
   let match = variacion.match(
-    /^([\wÁÉÍÓÚÜÑáéíóúüñ]+)\s*([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)$/i,
+    /^([\wÁÉÍÓÚÜÑáéíóúüñ]+)\s*([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)(?:\((\d+)\))?$/i,
   );
 
   if (!match) {
     match = variacion.match(
-      /^([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)\s+([\wÁÉÍÓÚÜÑáéíóúüñ]+)$/i,
+      /^([+-]?\d+D\d+|[+-]?\d+D|[+-]?\d+)\s+([\wÁÉÍÓÚÜÑáéíóúüñ]+)(?:\((\d+)\))?$/i,
     );
     if (match) {
       const temp = match[1];
@@ -57,20 +64,21 @@ function parsearVariacion(
 
   const atributo = match[1];
   const cambio = match[2].trim();
+  const minimo = match[3] ? parseInt(match[3], 10) : undefined;
 
   const nombreNormalizado =
     MAPEO_CARACTERISTICAS[atributo.toUpperCase()] ||
     MAPEO_CARACTERISTICAS[atributo];
   if (!nombreNormalizado) return null;
 
-  return { atributo: nombreNormalizado, cambio };
+  return { atributo: nombreNormalizado, cambio, minimo };
 }
 
 /**
  * Devuelve el conjunto de características cuyo valor queda FIJO (asignación
  * absoluta sin '+'/'-') según las variaciones indicadas.
- * Ejemplo: "PODER 5D8" -> { Poder }. Esas características no admiten sumas
- * de dados adicionales (ni de la clase ni de la nacionalidad).
+ * Ejemplo: "PODER 5D8" -> { Poder }. Esa asignación sustituye al valor de la
+ * raza; las variaciones posteriores (p.ej. la nacionalidad) se suman sobre ella.
  */
 export function obtenerCaracteristicasFijas(
   variaciones?: string[],
@@ -88,21 +96,50 @@ export function obtenerCaracteristicasFijas(
   return fijas;
 }
 
+/**
+ * Extrae los mínimos de valor final declarados con la notación "(N)".
+ * Ejemplo: "Tamaño-2(4)" -> { Tamaño: 4 } (la característica no puede bajar
+ * de 4 puntos una vez aplicada la resta).
+ */
+export function obtenerMinimosValor(
+  variaciones?: string[],
+): Record<string, number> {
+  const minimos: Record<string, number> = {};
+  if (!variaciones || variaciones.length === 0) return minimos;
+
+  for (const variacion of variaciones) {
+    const parseada = parsearVariacion(variacion);
+    if (parseada && parseada.minimo !== undefined) {
+      minimos[parseada.atributo] = parseada.minimo;
+    }
+  }
+
+  return minimos;
+}
+
+/**
+ * Convierte los mínimos de valor final "(N)" en limitaciones de tipo MIN
+ * aplicables sobre el valor ya tirado.
+ */
+export function obtenerLimitacionesMinimo(
+  variaciones?: string[],
+): LimitacionCaracteristica[] {
+  return Object.entries(obtenerMinimosValor(variaciones)).map(
+    ([caracteristica, valor]) => ({
+      caracteristica: caracteristica as NombreCaracteristica,
+      tipo: "MIN",
+      valor,
+    }),
+  );
+}
+
 export function aplicarVariaciones(
   caracteristicas: Caracteristicas,
   variaciones: string[] | undefined,
-  /**
-   * Características con valor fijo. Se Ignora cualquier variación posterior
-   * que intente sumarles dados. El conjunto se actualiza con las nuevas
-   * características que queden fijadas durante la propia aplicación.
-   */
-  fijas?: Set<NombreCaracteristica>,
 ): Caracteristicas {
   if (!variaciones || variaciones.length === 0) return caracteristicas;
 
   const nuevasCaracteristicas = { ...caracteristicas };
-  // Características bloqueadas: su valor ya es definitivo, no se les suman dados.
-  const bloqueadas = fijas ?? new Set<NombreCaracteristica>();
 
   for (const variacion of variaciones) {
     // Ejemplo: "Inteligencia +1", "Destreza +1D", "PODER 5D8", "-2 INTELIGENCIA", etc.
@@ -116,15 +153,11 @@ export function aplicarVariaciones(
 
     const actual = nuevasCaracteristicas[nombreNormalizado] || "";
 
-    // Variación fija (sin '+' ni '-'): reemplaza el valor y lo bloquea
+    // Variación fija (sin '+' ni '-'): es una asignación, sustituye el valor
+    // anterior (p.ej. "PODER 5D8" del Hechicero replaces los 2D6 de la raza).
+    // Las variaciones posteriores (nacionalidad) sí se suman sobre este valor.
     if (esValorFijo(cambio)) {
       nuevasCaracteristicas[nombreNormalizado] = cambio;
-      bloqueadas.add(nombreNormalizado);
-      continue;
-    }
-
-    // Si la característica ya tiene un valor fijo, no se le suma ningún dado más
-    if (bloqueadas.has(nombreNormalizado)) {
       continue;
     }
 
@@ -268,10 +301,11 @@ function calcularValoresFinales(
 } {
   const base = (raza.caracteristicas || {}) as Caracteristicas;
   const variacionesClase = clase?.variacion_caracteristicas;
-  // Características con valor fijo (p.ej. "PODER 5D8" del Hechicero)
+  // Características con valor fijo (p.ej. "PODER 5D8" del Hechicero): la
+  // asignación sustituye al valor de la raza y no se ajusta por límites MIN.
   const fijas = obtenerCaracteristicasFijas(variacionesClase);
 
-  const claseSinLimites = aplicarVariaciones(base, variacionesClase, fijas);
+  const claseSinLimites = aplicarVariaciones(base, variacionesClase);
   const limitaciones = obtenerLimitacionesClase(clase);
   const claseConLimites =
     limitaciones.length > 0
@@ -279,7 +313,7 @@ function calcularValoresFinales(
       : claseSinLimites;
   const finales =
     variacionesNacionalidad && variacionesNacionalidad.length > 0
-      ? aplicarVariaciones(claseConLimites, variacionesNacionalidad, fijas)
+      ? aplicarVariaciones(claseConLimites, variacionesNacionalidad)
       : claseConLimites;
 
   return { claseSinLimites, claseConLimites, finales };
@@ -319,6 +353,11 @@ export function construirDesgloseDados(
 
   const resultado: Record<string, string> = {};
 
+  // Mínimos de valor final declarados por la nacionalidad (notación "(N)")
+  const minimosNacion = obtenerMinimosValor(
+    nacionalVariacionesArray as string[] | undefined,
+  );
+
   // Valores finales (raza -> clase -> límites MIN/MAX -> nacionalidad)
   const { claseSinLimites, claseConLimites, finales } = calcularValoresFinales(
     raza,
@@ -330,23 +369,29 @@ export function construirDesgloseDados(
     const b = (base as unknown as Record<string, string>)[attr] || "";
     const c = cambiosClase[attr] || "";
     const n = cambiosNacion[attr] || "";
+    const minNacion = minimosNacion[attr];
 
     // ¿La clase o la nacionalidad fijan el valor de esta característica?
     const claseFija = Boolean(c) && esValorFijo(c);
     const nacionFija = Boolean(n) && esValorFijo(n);
 
     const partes: string[] = [];
+    const sufijoMin = minNacion ? `, mín. ${minNacion}` : "";
 
     if (nacionFija) {
       // La nacionalidad se aplica la última: su valor absoluto prevalece.
-      partes.push(`${n} (nacionalidad)`);
+      partes.push(`${n} (nacionalidad${sufijoMin})`);
     } else if (claseFija) {
-      // Valor fijo de clase: sustituye a la raza y bloquea sumas posteriores.
+      // Valor fijo de clase: sustituye al valor de la raza, pero la
+      // nacionalidad se sigue sumando sobre él.
       partes.push(`${c} (clase)`);
+      if (n)
+        partes.push(`${formatearVariacion(n, b)} (nacionalidad${sufijoMin})`);
     } else {
       if (b) partes.push(`${b} (raza)`);
       if (c) partes.push(`${formatearVariacion(c, b)} (clase)`);
-      if (n) partes.push(`${formatearVariacion(n, b)} (nacionalidad)`);
+      if (n)
+        partes.push(`${formatearVariacion(n, b)} (nacionalidad${sufijoMin})`);
     }
 
     if (partes.length === 0) {
@@ -411,6 +456,11 @@ export function construirDesgloseEstructurado(
     { raza?: string; clase?: string; nacionalidad?: string; total?: string }
   > = {};
 
+  // Mínimos de valor final declarados por la nacionalidad (notación "(N)")
+  const minimosNacion = obtenerMinimosValor(
+    nacionalVariacionesArray as string[] | undefined,
+  );
+
   // Valores finales (raza -> clase -> límites MIN/MAX -> nacionalidad)
   const { claseSinLimites, claseConLimites, finales } = calcularValoresFinales(
     raza,
@@ -422,6 +472,7 @@ export function construirDesgloseEstructurado(
     const b = (base as unknown as Record<string, string>)[attr] || "";
     const c = cambiosClase[attr] || "";
     const n = cambiosNacion[attr] || "";
+    const minNacion = minimosNacion[attr];
 
     // ¿La clase o la nacionalidad fijan el valor de esta característica?
     const claseFija = Boolean(c) && esValorFijo(c);
@@ -434,8 +485,10 @@ export function construirDesgloseEstructurado(
       // La nacionalidad se aplica la última: su valor absoluto prevalece.
       nFmt = n;
     } else if (claseFija) {
-      // Valor fijo de clase: sustituye a la raza y bloquea sumas posteriores.
+      // Valor fijo de clase: sustituye al valor de la raza, pero la
+      // nacionalidad se sigue sumando sobre él.
       cFmt = c;
+      if (n) nFmt = formatearVariacion(n, b);
     } else {
       if (c) cFmt = formatearVariacion(c, b);
       if (n) nFmt = formatearVariacion(n, b);
@@ -449,7 +502,11 @@ export function construirDesgloseEstructurado(
     } = {};
     if (b && !claseFija && !nacionFija) obj.raza = b;
     if (cFmt) obj.clase = cFmt.replace(/^\+/, "");
-    if (nFmt) obj.nacionalidad = nFmt.replace(/^\+/, "");
+    if (nFmt) {
+      obj.nacionalidad = minNacion
+        ? `${nFmt.replace(/^\+/, "")} (mín. ${minNacion})`
+        : nFmt.replace(/^\+/, "");
+    }
 
     // Expresión final de la tirada
     const expresion = (finales as unknown as Record<string, string>)[attr] || "";
@@ -478,7 +535,7 @@ export function calcularCaracteristicasFinales(
   const variaciones = clase?.variacion_caracteristicas;
   // Características con valor fijo (p.ej. "PODER 5D8" del Hechicero)
   const fijas = obtenerCaracteristicasFijas(variaciones);
-  let resultado = aplicarVariaciones(base, variaciones, fijas);
+  let resultado = aplicarVariaciones(base, variaciones);
 
   // Aplicar limitaciones si existen
   if (clase?.variacion_caracMINMAX && clase.variacion_caracMINMAX.length > 0) {
@@ -604,6 +661,19 @@ export function validarLimitesCaracteristica(
         return {
           valido: false,
           mensaje: `El valor máximo para ${caracteristica} es ${limitacion.valor}`,
+          valorCorregido: limitacion.valor,
+        };
+      }
+      // Mínimo de valor final (notación "(N)"). Los límites MIN de dados
+      // (MIN PODER 5D) se aplican sobre la fórmula, no sobre la tirada.
+      if (
+        limitacion.tipo === "MIN" &&
+        !limitacion.dados &&
+        valor < limitacion.valor
+      ) {
+        return {
+          valido: false,
+          mensaje: `El valor mínimo para ${caracteristica} es ${limitacion.valor}`,
           valorCorregido: limitacion.valor,
         };
       }
